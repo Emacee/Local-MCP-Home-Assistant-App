@@ -1,0 +1,101 @@
+name: "Local MCP"
+version: "0.1.0"
+slug: "local_mcp"
+description: >-
+  One app for all your MCP servers: NL-Gov open data, Marktplaats and Picnic.
+  Switch each one on in the configuration, with separate read and write
+  addresses for Claude, Hermes and other MCP clients.
+url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+# The status page; not listed under ports, so only Home Assistant reaches it.
+ingress: true
+ingress_port: 8111
+panel_icon: mdi:hub-outline
+panel_title: Local MCP
+panel_admin: true
+ports:
+  8110/tcp: 8110
+ports_description:
+  8110/tcp: "MCP and sign-in; target of a Cloudflare Tunnel or reverse proxy"
+watchdog: "http://[HOST]:[PORT:8110]/health"
+# Only used to save the generated access_token in this app's own options.
+hassio_api: true
+homeassistant_api: false
+# Secrets are only ever entered here in Home Assistant. Everything secret is
+# empty on purpose; never fill it in in this file.
+options:
+  public_url: ""
+  access_token: ""
+  log_level: "info"
+  nlgov:
+    enabled: true
+    knmi_api_key: ""
+    overheid_api_key: ""
+    bag_api_key: ""
+    dso_api_key: ""
+    ned_api_key: ""
+    ep_online_api_key: ""
+    ns_api_key: ""
+    dnb_api_key: ""
+    gehoord_key: ""
+    lido_username: ""
+    lido_password: ""
+  marktplaats:
+    enabled: false
+    marktplaats_cookie: ""
+    tweedehands_cookie: ""
+    allow_account_read: true
+    allow_favorites: false
+    allow_messages: false
+    allow_listing_changes: false
+    allow_bids: false
+    min_interval_ms: 200
+  picnic:
+    enabled: false
+    email: ""
+    password: ""
+    country_code: "NL"
+    allow_cart_changes: true
+    allow_delivery_changes: false
+    allow_account_details: false
+schema:
+  # str instead of url and email: the Companion app mishandles those types.
+  public_url: str?
+  access_token: password?
+  log_level: list(debug|info|warning|error)
+  nlgov:
+    enabled: bool
+    knmi_api_key: password?
+    overheid_api_key: password?
+    bag_api_key: password?
+    dso_api_key: password?
+    ned_api_key: password?
+    ep_online_api_key: password?
+    ns_api_key: password?
+    dnb_api_key: password?
+    gehoord_key: password?
+    lido_username: str?
+    lido_password: password?
+  marktplaats:
+    enabled: bool
+    marktplaats_cookie: password?
+    tweedehands_cookie: password?
+    allow_account_read: bool
+    allow_favorites: bool
+    allow_messages: bool
+    allow_listing_changes: bool
+    allow_bids: bool
+    min_interval_ms: int(100,10000)
+  picnic:
+    enabled: bool
+    email: str?
+    password: password?
+    country_code: list(NL|DE|FR)
+    allow_cart_changes: bool
+    allow_delivery_changes: bool
+    allow_account_details: bool

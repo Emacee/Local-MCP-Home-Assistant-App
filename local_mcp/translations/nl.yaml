@@ -1,0 +1,79 @@
+configuration:
+  public_url:
+    name: "Publiek adres"
+    description: "Bijvoorbeeld https://local-mcp.example.com, zonder pad. Leeg bij alleen lokaal gebruik."
+  access_token:
+    name: "Toegangstoken"
+    description: "Vul je één keer per koppeling in op de aanmeldpagina. Leeg = wordt gegenereerd. Wijzigen trekt alle koppelingen in."
+  log_level:
+    name: "Logniveau"
+  nlgov:
+    name: "NL-Gov"
+    description: "Open data van de overheid. Werkt zonder sleutels; een ingevulde sleutel voegt tools toe."
+    fields:
+      enabled:
+        name: "Aan"
+      knmi_api_key:
+        name: "KNMI sleutel"
+      overheid_api_key:
+        name: "Overheid API-register sleutel"
+      bag_api_key:
+        name: "BAG sleutel"
+      dso_api_key:
+        name: "DSO Omgevingsdocumenten sleutel"
+      ned_api_key:
+        name: "NED sleutel"
+      ep_online_api_key:
+        name: "EP-Online sleutel"
+      ns_api_key:
+        name: "NS sleutel"
+      dnb_api_key:
+        name: "DNB sleutel"
+      gehoord_key:
+        name: "Gehoord.de sleutel"
+      lido_username:
+        name: "LiDO gebruikersnaam"
+      lido_password:
+        name: "LiDO wachtwoord"
+  marktplaats:
+    name: "Marktplaats"
+    description: "Zoeken werkt zonder account. Zie Documentatie voor de cookie."
+    fields:
+      enabled:
+        name: "Aan"
+      marktplaats_cookie:
+        name: "Cookie marktplaats.nl"
+      tweedehands_cookie:
+        name: "Cookie 2dehands.be"
+      allow_account_read:
+        name: "Lezen: eigen account"
+      allow_favorites:
+        name: "Schrijven: favorieten"
+      allow_messages:
+        name: "Schrijven: berichten sturen"
+      allow_listing_changes:
+        name: "Schrijven: advertenties verlengen"
+      allow_bids:
+        name: "Schrijven: bieden (bindend)"
+      min_interval_ms:
+        name: "Pauze tussen verzoeken (ms)"
+  picnic:
+    name: "Picnic"
+    description: "Je eigen Picnic-account. Een 2FA-code vul je in op de pagina van de app."
+    fields:
+      enabled:
+        name: "Aan"
+      email:
+        name: "E-mail"
+      password:
+        name: "Wachtwoord"
+      country_code:
+        name: "Land"
+      allow_cart_changes:
+        name: "Schrijven: winkelwagen en recepten"
+      allow_delivery_changes:
+        name: "Schrijven: bezorging"
+      allow_account_details:
+        name: "Lezen: account- en betaalgegevens"
+network:
+  8110/tcp: "MCP en aanmelden"

@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0
+
+First version.
+
+- NL-Gov, Marktplaats and Picnic in one app, each with its own on/off switch.
+- Separate read and write addresses per MCP, each with its own sign-in.
+- Every MCP runs as its own user with its own folder, socket and settings.
+- Status page with the addresses, tools, source and Picnic 2FA.
+- Sources: NL-GOV-MCP `4fafe62`, marktplaats-mcp `98632c9`, mcp-picnic `b7a7f31`.

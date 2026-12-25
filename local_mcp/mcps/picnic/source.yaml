@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: mcp-picnic
+author: Ivo Toby
+repo: https://github.com/ivo-toby/mcp-picnic
+branch: main
+commit: b7a7f3131efc1cfd32d35129733cfe7bcf6e7b78
+version: 1.0.1
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "src package.json package-lock.json tsconfig.json"

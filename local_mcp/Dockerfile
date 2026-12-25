@@ -1,0 +1,52 @@
+# BUILD_FROM comes from build.yaml. Each MCP is built in a stage of its own
+# from the commit in its source.yaml; no source code is copied into this repo.
+ARG BUILD_FROM
+
+FROM ${BUILD_FROM} AS tools
+RUN for i in 1 2 3 4; do \
+      timeout 180 apk add --no-cache git nodejs npm python3 uv && exit 0; \
+      echo "Attempt $i failed; retrying"; sleep 3; \
+    done; exit 1
+ENV UV_PYTHON=/usr/bin/python3 UV_PYTHON_DOWNLOADS=0
+COPY core/fetch-source.sh /build/fetch-source.sh
+
+FROM tools AS nlgov
+COPY mcps/nlgov/source.yaml mcps/nlgov/build.sh /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/nlgov
+
+FROM tools AS marktplaats
+COPY mcps/marktplaats/source.yaml mcps/marktplaats/build.sh /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/marktplaats
+
+FROM tools AS picnic
+COPY mcps/picnic/source.yaml mcps/picnic/build.sh mcps/picnic/server.mjs /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/picnic
+
+FROM tools AS core
+WORKDIR /app
+COPY core/package.json core/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+FROM ${BUILD_FROM}
+ENV NODE_ENV=production
+RUN for i in 1 2 3 4; do \
+      timeout 180 sh -c "apk upgrade --no-cache && apk add --no-cache nodejs python3" && exit 0; \
+      echo "Attempt $i failed; retrying"; sleep 3; \
+    done; exit 1
+# One user per process; the numbers are also in core/main.mjs and mcp.mjs.
+RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003; do \
+      addgroup -S -g "${u#*:}" "mcp-${u%:*}" && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u "${u#*:}" -G "mcp-${u%:*}" "mcp-${u%:*}"; \
+    done
+COPY --from=core /app/node_modules /app/node_modules
+COPY --from=nlgov /app/mcps/nlgov /app/mcps/nlgov
+COPY --from=marktplaats /app/mcps/marktplaats /app/mcps/marktplaats
+COPY --from=picnic /app/mcps/picnic/server /app/mcps/picnic/server
+COPY core /app/core
+COPY mcps /app/mcps
+COPY icon.png /app/icon.png
+COPY run.sh /run.sh
+RUN chmod a+x /run.sh && chmod -R a+rX /app
+ARG BUILD_VERSION=dev
+ENV APP_VERSION=${BUILD_VERSION}
+EXPOSE 8110 8111
+CMD [ "/run.sh" ]

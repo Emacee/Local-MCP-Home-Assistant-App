@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: NL-GOV-MCP
+author: WAINUT B.V.
+repo: https://github.com/WAINUTAI/NL-GOV-MCP
+branch: main
+commit: 4fafe623da5c83dfe96bed3e123f8593ff2b66c1
+version: 0.1.0
+license: Apache-2.0
+license_files: "LICENSE NOTICE"
+# Only a change in these paths counts as an update.
+paths: "src config package.json package-lock.json tsconfig.json tsconfig.build.json"

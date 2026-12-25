@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: marktplaats-mcp
+author: jasp-nerd
+repo: https://github.com/jasp-nerd/marktplaats-mcp
+branch: main
+commit: 98632c94d4973dab5bca53b8af5c8fd9715e7af5
+version: 0.2.0
+license: MIT
+license_files: "LICENSE THIRD_PARTY_NOTICES.md"
+# Only a change in these paths counts as an update.
+paths: "src pyproject.toml uv.lock"

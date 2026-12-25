@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build the image
+        run: |
+          base="$(sed -n 's/^  ${{ matrix.arch }}: //p' local_mcp/build.yaml)"
+          docker build -t local-mcp:test --build-arg BUILD_FROM="$base" local_mcp
+      - name: Test it
+        run: |
+          npm ci --prefix local_mcp/core --ignore-scripts --no-audit --no-fund
+          node scripts/smoke.mjs image local-mcp:test

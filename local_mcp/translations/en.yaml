@@ -1,0 +1,79 @@
+configuration:
+  public_url:
+    name: "Public address"
+    description: "For example https://local-mcp.example.com, no path. Empty for local use only."
+  access_token:
+    name: "Access token"
+    description: "Entered once per connection on the sign-in page. Empty = generated. Changing it revokes every connection."
+  log_level:
+    name: "Log level"
+  nlgov:
+    name: "NL-Gov"
+    description: "Dutch government open data. Works without keys; a key adds tools."
+    fields:
+      enabled:
+        name: "On"
+      knmi_api_key:
+        name: "KNMI key"
+      overheid_api_key:
+        name: "Overheid API-register key"
+      bag_api_key:
+        name: "BAG key"
+      dso_api_key:
+        name: "DSO Omgevingsdocumenten key"
+      ned_api_key:
+        name: "NED key"
+      ep_online_api_key:
+        name: "EP-Online key"
+      ns_api_key:
+        name: "NS key"
+      dnb_api_key:
+        name: "DNB key"
+      gehoord_key:
+        name: "Gehoord.de key"
+      lido_username:
+        name: "LiDO user name"
+      lido_password:
+        name: "LiDO password"
+  marktplaats:
+    name: "Marktplaats"
+    description: "Searching works without an account. See Documentation for the cookie."
+    fields:
+      enabled:
+        name: "On"
+      marktplaats_cookie:
+        name: "Cookie marktplaats.nl"
+      tweedehands_cookie:
+        name: "Cookie 2dehands.be"
+      allow_account_read:
+        name: "Read: own account"
+      allow_favorites:
+        name: "Write: favourites"
+      allow_messages:
+        name: "Write: send messages"
+      allow_listing_changes:
+        name: "Write: extend listings"
+      allow_bids:
+        name: "Write: bid (binding)"
+      min_interval_ms:
+        name: "Pause between requests (ms)"
+  picnic:
+    name: "Picnic"
+    description: "Your own Picnic account. A 2FA code is entered on the app's page."
+    fields:
+      enabled:
+        name: "On"
+      email:
+        name: "E-mail"
+      password:
+        name: "Password"
+      country_code:
+        name: "Country"
+      allow_cart_changes:
+        name: "Write: cart and recipes"
+      allow_delivery_changes:
+        name: "Write: deliveries"
+      allow_account_details:
+        name: "Read: account and payment details"
+network:
+  8110/tcp: "MCP and sign-in"

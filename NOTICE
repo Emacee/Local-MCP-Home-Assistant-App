@@ -1,0 +1,16 @@
+Local MCP (Home Assistant app)
+Copyright (c) 2026 Emacee
+
+The app's own code and logo are under the MIT licence (LICENSE). When the
+image is built it fetches and includes the following projects, unmodified and
+at the commit in each source.yaml. Their licences and notices are in the
+upstream folder of each MCP and are shipped in the image.
+
+NL-GOV-MCP       WAINUT B.V.   Apache-2.0  https://github.com/WAINUTAI/NL-GOV-MCP
+marktplaats-mcp  jasp-nerd     MIT         https://github.com/jasp-nerd/marktplaats-mcp
+mcp-picnic       Ivo Toby      MIT         https://github.com/ivo-toby/mcp-picnic
+
+This is an independent project. It is not affiliated with, endorsed by or
+supported by those authors, the Dutch government, Marktplaats, 2dehands,
+Adevinta or Picnic Technologies B.V. Names are trademarks of their owners and
+only say which service an MCP talks to.

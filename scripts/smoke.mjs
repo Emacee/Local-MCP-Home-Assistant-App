@@ -1,0 +1,293 @@
+// End-to-end test of the whole app, with fake credentials only.
+//
+//   node scripts/smoke.mjs image <docker image> [report.json]
+//   node scripts/smoke.mjs native <folder that mirrors /app> [report.json]   (root)
+//
+// Needs `npm ci` in local_mcp/core first (for the MCP client library).
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
+import { TOOLS as MARKTPLAATS } from "../local_mcp/mcps/marktplaats/mcp.mjs";
+import { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
+
+const require = createRequire(new URL("../local_mcp/core/package.json", import.meta.url));
+const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
+const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
+
+const [kind, target, reportFile] = process.argv.slice(2);
+const native = kind === "native";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opts });
+
+// Unmistakable values, so a leak anywhere is easy to find.
+const SECRET = {
+  token: `tokentoken${randomBytes(20).toString("hex")}`, supervisor: "supervisorsecret0123456789",
+  knmi: "knmisecretkey0123456789", cookie: "mpcookiesecret0123456789", password: "picnicsecret0123456789",
+};
+const OPTIONS = {
+  public_url: "https://local-mcp.example.com", access_token: SECRET.token, log_level: "debug",
+  nlgov: { enabled: true, knmi_api_key: SECRET.knmi, ned_api_key: "https://not-a-key.example.com" },
+  marktplaats: { enabled: true, marktplaats_cookie: `Cookie: MpSession=${SECRET.cookie}; x=%22"$y"`, allow_account_read: true, allow_favorites: true, allow_bids: false, min_interval_ms: 200 },
+  // No e-mail address: then Picnic is never contacted.
+  picnic: { enabled: true, email: "", password: SECRET.password, country_code: "NL", allow_cart_changes: true, allow_delivery_changes: false, allow_account_details: false },
+};
+
+let port = 18110;
+let app;
+function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-mcp-"))) {
+  fs.chmodSync(data, 0o755);
+  fs.writeFileSync(path.join(data, "options.json"), JSON.stringify(options), { mode: 0o644 });
+  port += 2;
+  if (native) {
+    const runDir = fs.mkdtempSync("/run/lmcp-");
+    const log = fs.openSync(path.join(data, "..", `${path.basename(data)}.log`), "a");
+    const child = spawn("node", [path.join(target, "core/main.mjs")], {
+      env: { PATH: process.env.PATH, DATA_DIR: data, RUN_DIR: runDir, PORT: String(port), INGRESS_PORT: String(port + 1), SUPERVISOR_TOKEN: SECRET.supervisor },
+      stdio: ["ignore", log, log],
+    });
+    const closed = new Promise((r) => child.on("exit", r));
+    app = {
+      data, runDir, ingress: port + 1, url: `http://127.0.0.1:${port}`,
+      as: (uid, code) => run("setpriv", [`--reuid=${uid}`, `--regid=${uid}`, "--clear-groups", "node", "-e", code], { cwd: "/" }),
+      root: (code) => run("node", ["-e", code]),
+      logs: () => fs.readFileSync(path.join(data, "..", `${path.basename(data)}.log`), "utf8"),
+      stop: async () => { child.kill("SIGTERM"); await closed; },
+    };
+  } else {
+    const name = `local-mcp-smoke-${process.pid}-${port}`;
+    run("docker", ["run", "-d", "--name", name, "-e", `SUPERVISOR_TOKEN=${SECRET.supervisor}`, "-v", `${data}:/data`, "-p", `127.0.0.1:${port}:8110`, target]);
+    app = {
+      data: "/data", runDir: "/run/local-mcp", ingress: 8111, url: `http://127.0.0.1:${port}`, name,
+      as: (uid, code) => run("docker", ["exec", "-u", `${uid}:${uid}`, name, "node", "-e", code]),
+      root: (code) => run("docker", ["exec", "-u", "0", name, "node", "-e", code]),
+      logs: () => run("sh", ["-c", `docker logs ${name} 2>&1`]),
+      stop: async () => { run("docker", ["rm", "-f", name]); },
+    };
+  }
+  app.dir = data;
+  return app;
+}
+async function ready() {
+  for (let i = 0; i < 160; i++) {
+    if (await fetch(`${app.url}/health`).then((r) => r.ok, () => false)) return;
+    await sleep(500);
+  }
+  throw new Error("the app did not come up");
+}
+
+const redirect_uri = "https://client.example/callback";
+const form = (p, body) => fetch(app.url + p, { method: "POST", body: new URLSearchParams(body), redirect: "manual" });
+async function register(address, uri = redirect_uri) {
+  return fetch(`${app.url}/${address}/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "smoke", redirect_uris: [uri] }) });
+}
+async function approve(address) {
+  const { client_id } = await (await register(address)).json();
+  const code_verifier = randomBytes(32).toString("base64url");
+  const code_challenge = createHash("sha256").update(code_verifier).digest("base64url");
+  const res = await form(`/${address}/authorize`, { client_id, redirect_uri, code_challenge, token: SECRET.token });
+  assert.equal(res.status, 302);
+  return { client_id, code_verifier, code: new URL(res.headers.get("location")).searchParams.get("code") };
+}
+const exchange = (address, a) => form(`/${address}/token`, { grant_type: "authorization_code", code: a.code, redirect_uri, client_id: a.client_id, code_verifier: a.code_verifier });
+async function signIn(address) {
+  const a = await approve(address);
+  return { ...a, ...(await (await exchange(address, a)).json()) };
+}
+async function connect(address, token) {
+  const client = new Client({ name: "smoke", version: "1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${app.url}/${address}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+  return client;
+}
+const status = (address, token) => fetch(`${app.url}/${address}/mcp`, {
+  method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(token && { authorization: `Bearer ${token}` }) },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+}).then((r) => r.status);
+
+let failed = 0;
+async function check(label, fn) {
+  try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
+}
+const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003 };
+
+startApp(OPTIONS);
+try {
+  await ready();
+  const tokens = {};
+  await check("no token, no access; the answer points at the right sign-in", async () => {
+    for (const address of ALL) {
+      const res = await fetch(`${app.url}/${address}/mcp`, { method: "POST", body: "{}" });
+      assert.equal(res.status, 401);
+      assert.equal(res.headers.get("www-authenticate"), `Bearer resource_metadata="https://local-mcp.example.com/.well-known/oauth-protected-resource/${address}/mcp"`);
+      assert.equal(await status(address, SECRET.token), 401, "the access token itself is no bearer token");
+    }
+    const meta = await (await fetch(`${app.url}/.well-known/oauth-authorization-server/picnic/read`)).json();
+    assert.equal(meta.issuer, "https://local-mcp.example.com/picnic/read");
+    assert.equal(meta.token_endpoint, "https://local-mcp.example.com/picnic/read/token");
+    for (const p of ["/nlgov/write/mcp", "/other/read/mcp", "/internal/status", "/picnic/read/internal/status", "/picnic/internal/mcp"]) {
+      assert.equal((await fetch(app.url + p)).status, 404, p);
+    }
+  });
+  await check("signing in works for every address", async () => {
+    for (const address of ALL) tokens[address] = await signIn(address);
+  });
+  await check("a token, code or registration of one address is useless on every other", async () => {
+    for (const from of ALL) for (const to of ALL) {
+      assert.equal(await status(to, tokens[from].access_token), from === to ? 200 : 401, `${from} → ${to}`);
+      if (from === to) continue;
+      assert.equal((await form(`/${to}/token`, { grant_type: "refresh_token", refresh_token: tokens[from].refresh_token })).status, 400);
+    }
+    const a = await approve("picnic/read");
+    assert.equal((await exchange("picnic/write", a)).status, 400);
+    assert.equal((await form("/picnic/write/authorize", { client_id: a.client_id, redirect_uri, code_challenge: "x", token: SECRET.token })).status, 400);
+    assert.equal((await exchange("picnic/read", a)).status, 200);
+    assert.equal((await exchange("picnic/read", a)).status, 400, "a code works once");
+  });
+  await check("OAuth refuses bad input and rotates refresh tokens", async () => {
+    assert.equal((await register("picnic/read", "javascript:alert(1)")).status, 400);
+    const a = await approve("nlgov/read");
+    assert.equal((await exchange("nlgov/read", { ...a, code_verifier: "wrong" })).status, 400);
+    const t = await signIn("nlgov/read");
+    const refresh = () => form("/nlgov/read/token", { grant_type: "refresh_token", refresh_token: t.refresh_token, client_id: t.client_id });
+    assert.equal((await refresh()).status, 200);
+    assert.equal((await refresh()).status, 400);
+    const q = new URLSearchParams({ client_id: t.client_id, redirect_uri, response_type: "code", code_challenge: "x", code_challenge_method: "S256", resource: "https://local-mcp.example.com/picnic/write/mcp" });
+    const res = await fetch(`${app.url}/nlgov/read/authorize?${q}`, { redirect: "manual" });
+    assert.match(res.headers.get("location"), /error=invalid_target/);
+  });
+
+  const report = {};
+  const tools = {};
+  await check("each address offers exactly its own tools, with the right hints", async () => {
+    for (const address of ALL) {
+      const client = await connect(address, tokens[address].access_token);
+      const list = (await client.listTools()).tools;
+      tools[address] = list.map((t) => t.name).sort();
+      assert.ok(list.length > 0);
+      for (const t of list) assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
+      await client.close();
+    }
+    assert.deepEqual(tools["marktplaats/read"], listed(MARKTPLAATS, "read", ["allow_account_read"]));
+    assert.deepEqual(tools["marktplaats/write"], ["set_favorite"]);
+    assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
+    assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
+    const nl = tools["nlgov/read"];
+    for (const name of ["nl_gov_ask", "bag_address_detail", "tweede_kamer_debatten", "knmi_warnings"]) assert.ok(nl.includes(name), name);
+    for (const name of ["ned_energie_search", "ns_reisinformatie", "gehoord_debat_get"]) assert.ok(!nl.includes(name), name);
+    const everything = Object.values(tools).flat();
+    assert.equal(new Set(everything).size, everything.length, "no tool appears twice");
+  });
+  await check("a tool of the other address or a switched-off tool can't be called", async () => {
+    for (const [address, name] of [
+      ["picnic/read", "picnic_clear_cart"], ["picnic/write", "picnic_get_cart"], ["picnic/write", "picnic_cancel_delivery"],
+      ["picnic/write", "hub_relogin"], ["picnic/read", "picnic_verify_2fa_code"], ["marktplaats/read", "set_favorite"],
+      ["marktplaats/write", "place_bid"], ["nlgov/read", "picnic_get_cart"], ["nlgov/read", "ns_reisinformatie"],
+    ]) {
+      const client = await connect(address, tokens[address].access_token);
+      const res = await client.callTool({ name, arguments: {} });
+      assert.ok(res.isError && /not available on this/.test(res.content[0].text), `${address} ${name}`);
+      await client.close();
+    }
+  });
+  await check("tools really run", async () => {
+    const mp = await connect("marktplaats/read", tokens["marktplaats/read"].access_token);
+    assert.ok((await mp.callTool({ name: "list_categories", arguments: {} })).structuredContent);
+    const picnic = await connect("picnic/read", tokens["picnic/read"].access_token);
+    const res = await picnic.callTool({ name: "picnic_get_cart", arguments: {} });
+    assert.match(res.content[0].text, /not available right now/);
+    const nl = await connect("nlgov/read", tokens["nlgov/read"].access_token);
+    const dry = await nl.callTool({ name: "nl_gov_ask", arguments: { question: "inwoners Utrecht", dryRun: true } });
+    assert.ok(dry.content.length);
+    await Promise.all([mp.close(), picnic.close(), nl.close()]);
+  });
+
+  await check("one MCP can't reach the files, socket, memory or settings of another", async () => {
+    const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2003)))`));
+    for (const [name, uid] of Object.entries(UID)) {
+      const own = pids.filter((p) => p.uid === uid);
+      assert.ok(own.length >= (name === "front" ? 1 : 2), `${name} runs as its own user`);
+      for (const p of own) {
+        assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);
+        // Read as that user: in a container not even root may do this.
+        const seen = p.cmd + app.as(uid, `process.stdout.write(require("fs").readFileSync("/proc/${p.pid}/environ","utf8"))`);
+        assert.ok(seen.includes("PATH="), "the environment could be read");
+        assert.ok(!seen.includes(SECRET.supervisor) && !seen.includes(SECRET.token), `${name}: no app-wide secret`);
+        for (const [mcp, key] of [["nlgov", "knmi"], ["marktplaats", "cookie"], ["picnic", "password"]]) {
+          assert.ok(!p.cmd.includes(SECRET[key]), "no secret on a command line");
+          if (mcp !== name) assert.ok(!seen.includes(SECRET[key]), `${name} doesn't hold the secret of ${mcp}`);
+        }
+      }
+    }
+    for (const [name, uid] of Object.entries(UID)) {
+      for (const [other, otherUid] of Object.entries(UID)) {
+        if (other === name) continue;
+        const pid = pids.find((p) => p.uid === otherUid).pid;
+        const out = JSON.parse(app.as(uid, `
+          const fs=require("fs"),net=require("net");
+          const tries={options:()=>fs.readFileSync("${app.data}/options.json"),folder:()=>fs.readdirSync("${app.data}/${other}"),environ:()=>fs.readFileSync("/proc/${pid}/environ"),kill:()=>process.kill(${pid},0),write:()=>fs.writeFileSync("${app.data}/x","")};
+          const got=Object.entries(tries).filter(([,f])=>{try{f();return true}catch{return false}}).map(([n])=>n);
+          const done=()=>console.log(JSON.stringify(got));
+          if("${other}"==="front"||"${name}"==="front")done();else net.connect("${app.runDir}/${other}/mcp.sock").on("connect",function(){got.push("socket");this.destroy();done()}).on("error",done);`));
+        assert.deepEqual(out, [], `${name} → ${other}`);
+      }
+    }
+  });
+  await check("the status page works, and only for Home Assistant", async () => {
+    const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(r.status,await r.text()))`);
+    assert.match(page, /^200 /);
+    for (const text of ["NL-Gov", "Marktplaats", "Picnic", "https://local-mcp.example.com/picnic/write/mcp", "jasp-nerd", "WAINUT", "Ivo Toby", "vul e-mail en wachtwoord in"]) assert.ok(page.includes(text), text);
+    const pressed = app.root(`fetch("http://127.0.0.1:${app.ingress}/action/picnic/relogin",{method:"POST"}).then(async r=>console.log(r.status,await r.text()))`);
+    assert.match(pressed, /^200 [^]*Picnic: vul e-mail/);
+    assert.match(app.root(`fetch("http://127.0.0.1:${app.ingress}/",{method:"POST",headers:{"sec-fetch-site":"cross-site"}}).then(r=>console.log(r.status))`), /403/);
+    if (!native) {
+      const ip = run("docker", ["inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", app.name]).trim();
+      assert.equal(await fetch(`http://${ip}:8111/`).then((r) => r.status, () => 403), 403);
+    }
+    for (const value of Object.values(SECRET)) assert.ok(!page.includes(value));
+    const withheld = [...page.matchAll(/<code>([a-z0-9_]+)<\/code> \(nog niet beoordeeld/g)].map((m) => m[1]);
+    Object.assign(report, { tools: Object.fromEntries(Object.entries(tools).map(([k, v]) => [k, v.length])), unreviewed: withheld });
+  });
+  await check("a crashed MCP comes back and leaves the others alone", async () => {
+    app.root(`const fs=require("fs");for(const p of fs.readdirSync("/proc"))try{if(/^\\d+$/.test(p)&&fs.statSync("/proc/"+p).uid===2002&&fs.readFileSync("/proc/"+p+"/cmdline","utf8").includes("marktplaats-mcp"))process.kill(+p,"SIGKILL")}catch{}`);
+    assert.equal(await status("picnic/read", tokens["picnic/read"].access_token), 200);
+    await sleep(1500);
+    const client = await connect("marktplaats/read", tokens["marktplaats/read"].access_token);
+    assert.ok((await client.listTools()).tools.length > 0);
+    await client.close();
+  });
+  await check("no secret in the log or readable in /data", async () => {
+    const logs = app.logs();
+    assert.ok(logs.length > 200);
+    for (const [name, value] of Object.entries(SECRET)) assert.ok(!logs.includes(value), `${name} is in the log`);
+    const oauth = app.root(`console.log(require("fs").readFileSync("${app.data}/front/oauth.json","utf8"))`);
+    assert.ok(!oauth.includes(tokens["picnic/read"].access_token) && !oauth.includes(SECRET.token));
+  });
+  if (reportFile) fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
+  console.log("      tools per address:", JSON.stringify(report.tools), "unreviewed:", JSON.stringify(report.unreviewed));
+
+  const dir = app.dir;
+  await app.stop();
+  startApp({ ...OPTIONS, picnic: { enabled: false } }, dir);
+  await ready();
+  await check("sign-ins survive a restart; a switched-off MCP is gone", async () => {
+    for (let i = 0; i < 40 && await status("nlgov/read", tokens["nlgov/read"].access_token) !== 200; i++) await sleep(500);
+    assert.equal(await status("nlgov/read", tokens["nlgov/read"].access_token), 200);
+    assert.equal(await status("picnic/read", tokens["picnic/read"].access_token), 404);
+  });
+  await app.stop();
+  startApp({ ...OPTIONS, access_token: `other${SECRET.token}` }, dir);
+  await ready();
+  await check("another access_token revokes every sign-in", async () => {
+    assert.equal(await status("nlgov/read", tokens["nlgov/read"].access_token), 401);
+  });
+} finally {
+  if (failed) console.log(app.logs().split("\n").slice(-60).join("\n"));
+  await app.stop();
+}
+console.log(failed ? `${failed} failed` : "all passed");
+process.exit(failed ? 1 : 0);

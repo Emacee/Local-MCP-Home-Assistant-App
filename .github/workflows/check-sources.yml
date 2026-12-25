@@ -1,0 +1,168 @@
+# Every Monday: is there something new in the source of one of the MCPs?
+#
+# If so, the new version is built and tested, and proposed in a pull request
+# with links to what changed. Nothing reaches Home Assistant until you merge
+# it: these servers get your credentials, so a person looks first.
+name: Weekly source check
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: check-sources
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      updated: ${{ steps.check.outputs.updated }}
+      version: ${{ steps.check.outputs.version }}
+      problems: ${{ steps.check.outputs.problems }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - id: check
+        run: |
+          node scripts/check-upstreams.mjs summary.md
+          git diff --binary -- local_mcp > update.patch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: update
+          path: |
+            update.patch
+            summary.md
+
+  # Runs the new code of the sources, so it may not write anything.
+  test:
+    needs: check
+    if: needs.check.outputs.updated == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: update
+      - run: git apply update.patch
+      - name: Build and test the image
+        run: |
+          base="$(sed -n 's/^  ${{ matrix.arch }}: //p' local_mcp/build.yaml)"
+          docker build -t local-mcp:test --build-arg BUILD_FROM="$base" local_mcp
+          npm ci --prefix local_mcp/core --ignore-scripts --no-audit --no-fund
+          node scripts/smoke.mjs image local-mcp:test report.json
+      - if: matrix.arch == 'amd64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: report.json
+
+  propose:
+    needs: [check, test]
+    if: always() && needs.check.result == 'success' && (needs.check.outputs.updated == 'true' || needs.check.outputs.problems == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      UPDATED: ${{ needs.check.outputs.updated }}
+      VERSION: ${{ needs.check.outputs.version }}
+      TESTED: ${{ needs.test.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COMPARE_URL: ${{ github.server_url }}/${{ github.repository }}/compare/main...source-update?expand=1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: in
+          merge-multiple: true
+      - name: Open or refresh the proposal
+        run: |
+          notify() { # one open issue per title
+            number="$(gh issue list --state open --json number,title --jq "map(select(.title == \"$1\"))[0].number // empty")"
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file body.md; else gh issue create --title "$1" --body-file body.md; fi
+          }
+          {
+            if [ "$UPDATED" = true ]; then
+              if [ "$TESTED" = success ]; then echo "Built and tested on both architectures: **passed**."; else echo "**The test failed. Do not merge** before looking at $RUN_URL"; fi
+              if [ -f in/report.json ]; then
+                new="$(jq -r '.unreviewed | map(select(test("^[a-z0-9_]+$"))) | join(", ")' in/report.json)"
+                [ -z "$new" ] || echo "New tools, hidden until they are added to \`mcp.mjs\`: $new"
+              fi
+              echo
+            fi
+            cat in/summary.md
+          } > body.md
+          if [ "$UPDATED" != true ]; then notify "A source could not be checked"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c source-update
+          git apply in/update.patch
+          git add local_mcp
+          git commit -q -m "Update MCP sources (v$VERSION)"
+          git push -q --force origin source-update
+          title="MCP source update"
+          if [ -n "$(gh pr list --head source-update --state open --json number --jq '.[].number')" ]; then
+            gh pr edit source-update --body-file body.md
+          elif ! gh pr create --head source-update --base main --title "$title" --body-file body.md; then
+            # Happens while the repo setting "Allow GitHub Actions to create
+            # and approve pull requests" is off.
+            printf '\n**Open the pull request here:** %s\n' "$COMPARE_URL" >> body.md
+            notify "$title"
+          fi
+
+  report-failure:
+    needs: [check, propose]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          title="Weekly source check failed"
+          open="$(gh issue list --state open --json title --jq "map(select(.title == \"$title\")) | length")"
+          [ "$open" != 0 ] || gh issue create --title "$title" --body "Your installed version keeps working. Details: $RUN_URL"
+
+  # GitHub switches a schedule off after 60 days without commits. Enabling the
+  # workflow again resets that clock.
+  keep-alive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/$GH_REPO/actions/workflows/check-sources.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
