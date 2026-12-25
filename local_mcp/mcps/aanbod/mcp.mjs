@@ -8,6 +8,7 @@ export const TOOLS = ["list_categories", "search_listings", "get_listing"];
 export default {
   id: "aanbod",
   title: "Tweakers Vraag & Aanbod",
+  label: "Tweakers V&A",
   uid: 2006,
   modes: () => ["read"],
   command: (folder) => ({ command: path.join(folder, "venv/bin/tweakers-aanbod-mcp") }),

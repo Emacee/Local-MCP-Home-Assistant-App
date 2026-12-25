@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Every tool title now starts with its MCP, for example "Marktplaats · Analyze prices". Clients showed only the title, so it wasn't clear which service a tool belonged to. The names of the tools stay the same. Sync the servers in a Cloudflare portal once and refresh the connector in Claude to see it.
+
 ## 0.3.0
 
 - New: **Tweakers Pricewatch**. Source: tweakers-mcp 0.1.0, commit `37042e2`.

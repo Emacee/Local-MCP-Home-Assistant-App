@@ -13,7 +13,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import * as T from "@modelcontextprotocol/sdk/types.js";
 import { loadMcp, MODES } from "./registry.mjs";
 import { createUpstream } from "./upstream.mjs";
-import { createLog, createRedact, parseSource, readStdinJson } from "./util.mjs";
+import { createLog, createRedact, parseSource, readStdinJson, toolTitle } from "./util.mjs";
 
 const id = process.argv[2];
 const mcp = await loadMcp(id);
@@ -51,7 +51,8 @@ async function loadTools(client) {
       const annotations = mode === "read"
         ? { ...tool.annotations, readOnlyHint: true, destructiveHint: false }
         : { ...tool.annotations, readOnlyHint: false, destructiveHint: tool.annotations?.destructiveHint ?? true };
-      next.set(tool.name, { mode, tool: { ...tool, annotations } });
+      const title = toolTitle(mcp, tool);
+      next.set(tool.name, { mode, tool: { ...tool, title, annotations: { ...annotations, title } } });
     }
     cursor = page.nextCursor;
   } while (cursor);

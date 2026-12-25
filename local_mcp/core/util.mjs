@@ -48,3 +48,15 @@ export function parseSource(text) {
   }
   return out;
 }
+
+const UPPER = new Set("bag brk bro brp bwb cbs cvdr dnb dso duo ecli eu eurlex iv3 knmi lido ndw ned ngr nl ns nza ori pdok rce rdw rio rivm rvo scp wodc".split(" "));
+/**
+ * "Fli (vluchten) · Search Flights". Clients show a tool's title instead of its
+ * name, and many sources give none or leave out the service, so every title
+ * starts with the MCP it belongs to.
+ */
+export function toolTitle(mcp, tool) {
+  const own = tool.title || tool.annotations?.title;
+  const words = tool.name.replace(new RegExp(`^${mcp.id}_`), "").split("_").map((w) => (UPPER.has(w) ? w.toUpperCase() : w)).join(" ");
+  return `${mcp.label ?? mcp.title} · ${own || words.charAt(0).toUpperCase() + words.slice(1)}`;
+}

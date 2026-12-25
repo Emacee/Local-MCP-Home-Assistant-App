@@ -99,5 +99,6 @@ Your settings, including passwords and cookies, are part of every backup that co
 
 ## Troubleshooting
 
+- **A client shows old tool names or titles after an update:** in a Cloudflare portal, sync the server; then refresh the connector in the client.
 - **A client keeps asking to sign in:** check that `public_url` is exactly the address the client uses.
 - **An MCP doesn't run:** its card on the app's page shows the reason; set `log_level` to `debug` for details.

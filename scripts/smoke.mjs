@@ -21,6 +21,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -175,7 +176,10 @@ try {
       const list = (await client.listTools()).tools;
       tools[address] = list.map((t) => t.name).sort();
       assert.ok(list.length > 0);
-      for (const t of list) assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
+      for (const t of list) {
+        assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
+        assert.ok(t.title.startsWith(`${LABEL[address.split("/")[0]]} · `) && t.annotations.title === t.title, `title of ${t.name}: ${t.title}`);
+      }
       await client.close();
     }
     assert.deepEqual(tools["marktplaats/read"], listed(MARKTPLAATS, "read", ["allow_account_read"]));
