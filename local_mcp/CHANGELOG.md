@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Fixed: every ESPHome tool stayed hidden, because Home Assistant puts `esphome-device-builder__` in front of the names.
+
 ## 0.4.0
 
 - New: **ESPHome**, the MCP server of ESPHome Device Builder, with separate permissions for changing configuration and installing firmware. Replaces the separate ESPHome MCP Proxy app. The app now has access to the Home Assistant API for this; only a separate process holds that token, and it can only call the ESPHome tools.

@@ -6,6 +6,9 @@ import readline from "node:readline";
 // Home Assistant itself ends an MCP call after 60 seconds.
 const TIMEOUT_MS = 90_000;
 let protocolVersion = "";
+// Home Assistant calls a tool "esphome-device-builder__get_config", while the
+// descriptions of the tools refer to each other as "get_config".
+const fullName = new Map();
 
 const post = (message) => new Promise((resolve, reject) => {
   const body = Buffer.from(JSON.stringify(message));
@@ -30,12 +33,19 @@ readline.createInterface({ input: process.stdin }).on("line", async (line) => {
   if (!line.trim()) return;
   const message = JSON.parse(line);
   const wantsAnswer = message.id !== undefined && message.method !== undefined;
+  const full = message.method === "tools/call" && fullName.get(message.params?.name);
+  if (full) message.params.name = full;
   try {
     const { status, text } = await post(message);
     if (!wantsAnswer) return;
     if (status !== 200) throw new Error(REASONS[status] ?? `Home Assistant answered HTTP ${status}`);
     const answer = JSON.parse(text);
     if (message.method === "initialize") protocolVersion = answer.result?.protocolVersion ?? "";
+    for (const tool of (message.method === "tools/list" && answer.result?.tools) || []) {
+      const short = tool.name.split("__").pop();
+      fullName.set(short, tool.name);
+      tool.name = short;
+    }
     send(answer);
   } catch (err) {
     if (wantsAnswer) send({ jsonrpc: "2.0", id: message.id, error: { code: -32603, message: String(err?.message ?? err) } });

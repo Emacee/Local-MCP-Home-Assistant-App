@@ -59,7 +59,7 @@ const fake = spawn("node", ["-e", `
       if (m.id === undefined) return res.writeHead(202).end();
       if (m.method !== "initialize" && !raw["MCP-Protocol-Version"]) return res.writeHead(400).end();
       const result = m.method === "initialize" ? { protocolVersion: m.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "fake", version: "1" } }
-        : m.method === "tools/list" ? { tools: ${JSON.stringify([...Object.values(ESPHOME).flatMap((g) => g.tools), "brand_new_tool"])}.map((name) => ({ name, inputSchema: { type: "object" } })) }
+        : m.method === "tools/list" ? { tools: ${JSON.stringify([...Object.values(ESPHOME).flatMap((g) => g.tools), "brand_new_tool"])}.map((name) => ({ name: "esphome-device-builder__" + name, inputSchema: { type: "object" } })) }
         : { content: [{ type: "text", text: "called " + m.params.name }] };
       res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: m.id, result }));
     });
@@ -246,7 +246,7 @@ try {
     const pricewatch = await connect("pricewatch/read", tokens["pricewatch/read"].access_token);
     assert.match(JSON.stringify(await pricewatch.callTool({ name: "list_categories", arguments: { filter: "smartphones" } })), /smartphones/);
     const esphome = await connect("esphome/read", tokens["esphome/read"].access_token);
-    assert.match(JSON.stringify(await esphome.callTool({ name: "get_config", arguments: { configuration: "desk.yaml" } })), /called get_config/);
+    assert.match(JSON.stringify(await esphome.callTool({ name: "get_config", arguments: { configuration: "desk.yaml" } })), /called esphome-device-builder__get_config/);
     for (const configuration of ["secrets.yaml", "./SECRETS.yml"]) {
       assert.match(JSON.stringify(await esphome.callTool({ name: "get_config", arguments: { configuration } })), /blocked by this app/);
     }
