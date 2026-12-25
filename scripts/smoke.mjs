@@ -15,13 +15,14 @@ import { TOOLS as MARKTPLAATS } from "../local_mcp/mcps/marktplaats/mcp.mjs";
 import { TOOLS as FLI } from "../local_mcp/mcps/fli/mcp.mjs";
 import { TOOLS as PRICEWATCH } from "../local_mcp/mcps/pricewatch/mcp.mjs";
 import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
+import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
 import { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
 
 const require = createRequire(new URL("../local_mcp/core/package.json", import.meta.url));
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", esphome: "ESPHome" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,7 +42,28 @@ const OPTIONS = {
   fli: { enabled: true, default_currency: "EUR", default_cabin_class: "ECONOMY" },
   pricewatch: { enabled: true },
   aanbod: { enabled: true },
+  esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
 };
+
+// Stand-in for the Supervisor and Home Assistant's MCP endpoint. A process of
+// its own, because the checks below block this one. It compares header names
+// case-sensitively, as the real one does.
+const fakePort = 18109;
+const fake = spawn("node", ["-e", `
+  require("node:http").createServer((req, res) => {
+    let body = ""; req.on("data", (c) => (body += c)).on("end", () => {
+      const raw = Object.fromEntries(req.rawHeaders.flatMap((v, i, a) => (i % 2 ? [] : [[v, a[i + 1]]])));
+      if (req.url !== "/core/api/mcp/mcp-test_esphome") return res.writeHead(404).end();
+      if (raw.Authorization !== "Bearer ${SECRET.supervisor}") return res.writeHead(401).end();
+      const m = JSON.parse(body);
+      if (m.id === undefined) return res.writeHead(202).end();
+      if (m.method !== "initialize" && !raw["MCP-Protocol-Version"]) return res.writeHead(400).end();
+      const result = m.method === "initialize" ? { protocolVersion: m.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "fake", version: "1" } }
+        : m.method === "tools/list" ? { tools: ${JSON.stringify([...Object.values(ESPHOME).flatMap((g) => g.tools), "brand_new_tool"])}.map((name) => ({ name, inputSchema: { type: "object" } })) }
+        : { content: [{ type: "text", text: "called " + m.params.name }] };
+      res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: m.id, result }));
+    });
+  }).listen(${fakePort}, "0.0.0.0");`], { stdio: "inherit" });
 
 let port = 18110;
 let app;
@@ -53,7 +75,7 @@ function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-m
     const runDir = fs.mkdtempSync("/run/lmcp-");
     const log = fs.openSync(path.join(data, "..", `${path.basename(data)}.log`), "a");
     const child = spawn("node", [path.join(target, "core/main.mjs")], {
-      env: { PATH: process.env.PATH, DATA_DIR: data, RUN_DIR: runDir, PORT: String(port), INGRESS_PORT: String(port + 1), SUPERVISOR_TOKEN: SECRET.supervisor },
+      env: { PATH: process.env.PATH, DATA_DIR: data, RUN_DIR: runDir, PORT: String(port), INGRESS_PORT: String(port + 1), SUPERVISOR_TOKEN: SECRET.supervisor, SUPERVISOR_API: `http://127.0.0.1:${fakePort}` },
       stdio: ["ignore", log, log],
     });
     const closed = new Promise((r) => child.on("exit", r));
@@ -66,7 +88,7 @@ function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-m
     };
   } else {
     const name = `local-mcp-smoke-${process.pid}-${port}`;
-    run("docker", ["run", "-d", "--name", name, "-e", `SUPERVISOR_TOKEN=${SECRET.supervisor}`, "-v", `${data}:/data`, "-p", `127.0.0.1:${port}:8110`, target]);
+    run("docker", ["run", "-d", "--name", name, "-e", `SUPERVISOR_TOKEN=${SECRET.supervisor}`, "--add-host", "host.docker.internal:host-gateway", "-e", `SUPERVISOR_API=http://host.docker.internal:${fakePort}`, "-v", `${data}:/data`, "-p", `127.0.0.1:${port}:8110`, target]);
     app = {
       data: "/data", runDir: "/run/local-mcp", ingress: 8111, url: `http://127.0.0.1:${port}`, name,
       as: (uid, code) => run("docker", ["exec", "-u", `${uid}:${uid}`, name, "node", "-e", code]),
@@ -119,8 +141,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "esphome/read", "esphome/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -187,6 +209,8 @@ try {
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
     for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
+    assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
+    assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
     const nl = tools["nlgov/read"];
     for (const name of ["nl_gov_ask", "bag_address_detail", "tweede_kamer_debatten", "knmi_warnings"]) assert.ok(nl.includes(name), name);
     for (const name of ["ned_energie_search", "ns_reisinformatie", "gehoord_debat_get"]) assert.ok(!nl.includes(name), name);
@@ -221,14 +245,19 @@ try {
     assert.match(JSON.stringify(await fli.callTool({ name: "find_airports", arguments: { query: "Schiphol" } })), /AMS/);
     const pricewatch = await connect("pricewatch/read", tokens["pricewatch/read"].access_token);
     assert.match(JSON.stringify(await pricewatch.callTool({ name: "list_categories", arguments: { filter: "smartphones" } })), /smartphones/);
-    await Promise.all([pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
+    const esphome = await connect("esphome/read", tokens["esphome/read"].access_token);
+    assert.match(JSON.stringify(await esphome.callTool({ name: "get_config", arguments: { configuration: "desk.yaml" } })), /called get_config/);
+    for (const configuration of ["secrets.yaml", "./SECRETS.yml"]) {
+      assert.match(JSON.stringify(await esphome.callTool({ name: "get_config", arguments: { configuration } })), /blocked by this app/);
+    }
+    await Promise.all([esphome.close(), pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
   });
 
   await check("one MCP can't reach the files, socket, memory or settings of another", async () => {
-    const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2006)))`));
+    const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2100)))`));
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
-      assert.ok(own.length >= (name === "front" ? 1 : 2), `${name} runs as its own user`);
+      assert.ok(own.length >= (["front", "bridge"].includes(name) ? 1 : 2), `${name} runs as its own user`);
       for (const p of own) {
         assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);
         // Read as that user: in a container not even root may do this.
@@ -251,7 +280,7 @@ try {
           const got=Object.entries(tries).filter(([,f])=>{try{f();return true}catch{return false}}).map(([n])=>n);
           const done=()=>console.log(JSON.stringify(got));
           if("${other}"==="front"||"${name}"==="front")done();else net.connect("${app.runDir}/${other}/mcp.sock").on("connect",function(){got.push("socket");this.destroy();done()}).on("error",done);`));
-        assert.deepEqual(out, [], `${name} → ${other}`);
+        assert.deepEqual(out, name === "esphome" && other === "bridge" ? ["socket"] : [], `${name} → ${other}`);
       }
     }
   });
@@ -308,4 +337,5 @@ try {
   await app.stop();
 }
 console.log(failed ? `${failed} failed` : "all passed");
+fake.kill();
 process.exit(failed ? 1 : 0);

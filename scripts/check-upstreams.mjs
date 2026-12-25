@@ -26,6 +26,7 @@ for (const id of MCP_IDS) {
   const file = path.join(APP, "mcps", id, "source.yaml");
   const text = fs.readFileSync(file, "utf8");
   const source = parseSource(text);
+  if (source.included === "false") continue; // runs elsewhere, nothing pinned here
   const paths = source.paths.split(" ");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `source-${id}-`));
   try {

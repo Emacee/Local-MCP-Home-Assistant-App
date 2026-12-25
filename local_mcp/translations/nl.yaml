@@ -100,5 +100,20 @@ configuration:
     fields:
       enabled:
         name: "Aan"
+  esphome:
+    name: "ESPHome"
+    description: "Apparaten, YAML, logs en firmware van ESPHome Device Builder. Heeft in Home Assistant de integraties Model Context Protocol (met ESPHome) en Model Context Protocol Server nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      llm_api_id:
+        name: "ID van de toolset"
+        description: "Laatste deel van /api/mcp/<id> in Home Assistant."
+      allow_changes:
+        name: "Configuratie wijzigen (schrijven)"
+        description: "YAML, automatiseringen en secrets aanmaken en wijzigen."
+      allow_install:
+        name: "Firmware installeren (schrijven)"
+        description: "Compileren en op apparaten zetten."
 network:
   8110/tcp: "MCP en aanmelden"

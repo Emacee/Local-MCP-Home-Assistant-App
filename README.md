@@ -12,6 +12,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Fli](local_mcp/mcps/fli/) (flights) | yes | – | [Fli](https://github.com/punitarani/fli) by Punit Arani | MIT |
 | [Tweakers Pricewatch](local_mcp/mcps/pricewatch/) | yes | – | [tweakers-mcp](https://github.com/rleroi/tweakers-mcp) by Ramses Leroi | MIT |
 | [Tweakers Vraag & Aanbod](local_mcp/mcps/aanbod/) | yes | – | [tweakers-aanbod-mcp](https://github.com/frankwiersma/tweakers-aanbod-mcp) by Frank Wiersma | MIT |
+| [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
 
 ## Install
 
@@ -26,6 +27,7 @@ Passwords, cookies and API keys are only entered in Home Assistant. None belong 
 - Every MCP runs as its own Linux user with its own private folder. It gets only its own settings.
 - The process with the network port knows no credentials. It passes a request on to one MCP over a socket that the other MCPs can't open.
 - A sign-in is valid for one address, such as `picnic/read`, and useless on every other.
+- Only ESPHome needs Home Assistant itself. It gets no token: a separate process holds it and can call nothing but the ESPHome tools.
 - Requests are stateless: nothing is remembered between requests or clients.
 
 [scripts/smoke.mjs](scripts/smoke.mjs) tests all of this on the built image, for every change.

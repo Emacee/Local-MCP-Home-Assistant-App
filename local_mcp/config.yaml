@@ -1,9 +1,9 @@
 name: "Local MCP"
-version: "0.3.1"
+version: "0.4.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
-  Tweakers, Picnic and flight search.
+  Tweakers, Picnic, flight search and ESPHome.
   Switch each one on in the configuration, with separate read and write
   addresses for Claude, Hermes and other MCP clients.
 url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
@@ -26,7 +26,8 @@ ports_description:
 watchdog: "http://[HOST]:[PORT:8110]/health"
 # Only used to save the generated access_token in this app's own options.
 hassio_api: true
-homeassistant_api: false
+# Only used for ESPHome, by core/bridge.mjs.
+homeassistant_api: true
 # Secrets are only ever entered here in Home Assistant. Everything secret is
 # empty on purpose; never fill it in in this file.
 options:
@@ -72,6 +73,11 @@ options:
     enabled: false
   aanbod:
     enabled: false
+  esphome:
+    enabled: false
+    llm_api_id: "mcp-5c53de3b_esphome"
+    allow_changes: false
+    allow_install: false
 schema:
   # str instead of url and email: the Companion app mishandles those types.
   public_url: str?
@@ -117,3 +123,8 @@ schema:
     enabled: bool
   aanbod:
     enabled: bool
+  esphome:
+    enabled: bool
+    llm_api_id: match(^[A-Za-z0-9_-]+$)
+    allow_changes: bool
+    allow_install: bool

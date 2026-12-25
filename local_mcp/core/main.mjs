@@ -4,10 +4,11 @@
 //   ├── front            own user; public port, sign-in, status page
 //   ├── worker nlgov     own user; only the NL-Gov settings
 //   ├── worker picnic    own user; only the Picnic settings
-//   └── ...
+//   ├── ...
+//   └── bridge           own user; Supervisor token, one fixed path (ESPHome)
 //
-// Each process gets its settings over stdin, not through its environment, and
-// never the Supervisor token. Each MCP has a private folder in /data and a
+// Each process gets its settings over stdin, not through its environment. Only
+// the bridge gets the Supervisor token. Each MCP has a private folder in /data and a
 // socket that only the front may open, so one MCP can reach neither the files
 // nor the endpoint of another.
 import { execFileSync, spawn } from "node:child_process";
@@ -23,6 +24,8 @@ const DATA = process.env.DATA_DIR ?? "/data";
 const RUN = process.env.RUN_DIR ?? "/run/local-mcp";
 const OPTIONS_FILE = path.join(DATA, "options.json");
 const FRONT_UID = 2000;
+const BRIDGE_UID = 2100;
+const SUPERVISOR = process.env.SUPERVISOR_API ?? "http://supervisor";
 const PORT = Number(process.env.PORT ?? 8110);
 const INGRESS_PORT = Number(process.env.INGRESS_PORT ?? 8111);
 
@@ -54,7 +57,7 @@ async function ensureAccessToken() {
   if (!fs.existsSync(file)) fs.writeFileSync(file, randomBytes(32).toString("hex"), { mode: 0o600 });
   const token = fs.readFileSync(file, "utf8").trim();
   try {
-    const res = await fetch(`${process.env.SUPERVISOR_API ?? "http://supervisor"}/addons/self/options`, {
+    const res = await fetch(`${SUPERVISOR}/addons/self/options`, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({ options: { ...options, access_token: token } }),
@@ -100,6 +103,15 @@ function start(name, { uid, script, args = [], input, home }) {
   });
 }
 
+/** A folder where `uid` makes a socket that only `gid` can open (setgid). */
+function socketDir(name, uid, gid) {
+  const dir = path.join(RUN, name);
+  fs.mkdirSync(dir);
+  fs.chownSync(dir, uid, gid);
+  fs.chmodSync(dir, 0o2750);
+  return path.join(dir, "mcp.sock");
+}
+
 /** A folder only `uid` can use. chown -h so a planted symlink isn't followed. */
 function privateDir(dir, uid) {
   fs.mkdirSync(path.join(dir, "tmp"), { recursive: true, mode: 0o700 });
@@ -118,15 +130,17 @@ for (const id of MCP_IDS) {
   const own = options[id] ?? {};
   if (own.enabled !== true) continue;
   const mcp = await loadMcp(id);
-  const socketDir = path.join(RUN, id);
-  // Owned by the MCP, group = front, setgid: the socket the MCP creates in
-  // here can be opened by the front and by nobody else.
-  fs.mkdirSync(socketDir);
-  fs.chownSync(socketDir, mcp.uid, FRONT_UID);
-  fs.chmodSync(socketDir, 0o2750);
-  const socket = path.join(socketDir, "mcp.sock");
+  const socket = socketDir(id, mcp.uid, FRONT_UID);
   const home = privateDir(path.join(DATA, id), mcp.uid);
-  start(id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, input: { options: own, socket, home, logLevel } });
+  let bridge;
+  if (mcp.homeAssistant) {
+    bridge = socketDir("bridge", BRIDGE_UID, mcp.uid);
+    start("bridge", {
+      uid: BRIDGE_UID, script: "bridge.mjs", home: privateDir(path.join(RUN, "bridge-home"), BRIDGE_UID),
+      input: { socket: bridge, url: `${SUPERVISOR}/core/api/${mcp.homeAssistant(own)}`, token: process.env.SUPERVISOR_TOKEN, logLevel },
+    });
+  }
+  start(id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, input: { options: own, socket, home, logLevel, bridge } });
   enabled.push({ id, title: mcp.title, modes: mcp.modes(own), socket });
 }
 if (!enabled.length) log("warning", "No MCP is switched on; do that in the Configuration tab");

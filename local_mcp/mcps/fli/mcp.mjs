@@ -4,6 +4,7 @@ import path from "node:path";
 
 // Every reviewed tool; one that is not listed stays hidden.
 export const TOOLS = ["search_flights", "search_dates", "search_explore", "get_booking_options", "find_airports"];
+const CURRENCY = TOOLS.filter((name) => name !== "find_airports");
 
 export default {
   id: "fli",
@@ -22,5 +23,8 @@ export default {
   }),
   secrets: () => [],
   classify: (tool) => (TOOLS.includes(tool.name) ? { mode: "read" } : {}),
+  // The source uses its own default currency only as a last resort; without
+  // one in the question Google picks it, often dollars.
+  prepare: (name, args, options) => (CURRENCY.includes(name) && !args.currency ? { ...args, currency: options.default_currency || "EUR" } : args),
   status: () => [{ state: "ok", text: "werkt zonder account" }],
 };

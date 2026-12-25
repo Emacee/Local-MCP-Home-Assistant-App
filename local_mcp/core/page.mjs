@@ -54,7 +54,7 @@ function card(mcp, status, base) {
   <details><summary class="small">Tools</summary><p class="small">Lezen: ${list(status.tools?.read ?? [])}</p>
   ${mcp.modes.includes("write") ? `<p class="small">Schrijven: ${list(status.tools?.write ?? [])}</p>` : ""}
   <p class="small">Verborgen: ${(status.withheld ?? []).map((w) => `<code>${h(w.tool)}</code> (${h(w.reason)})`).join(", ") || "geen"}</p></details>
-  ${s.repo ? `<p class="small">Bron: <a href="${h(s.repo)}" target="_blank" rel="noopener">${h(s.name)}</a> van ${h(s.author)}, ${h(s.license)}, versie ${h(s.version)}, commit <code>${h(String(s.commit).slice(0, 7))}</code></p>` : ""}</section>`;
+  ${s.repo ? `<p class="small">Bron: <a href="${h(s.repo)}" target="_blank" rel="noopener">${h(s.name)}</a> van ${h(s.author)}, ${h(s.license)}${s.commit ? `, versie ${h(s.version)}, commit <code>${h(s.commit.slice(0, 7))}</code>` : ""}</p>` : ""}</section>`;
 }
 
 export function statusApp({ mcps, oauth, origin, port, version, log }) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- New: **ESPHome**, the MCP server of ESPHome Device Builder, with separate permissions for changing configuration and installing firmware. Replaces the separate ESPHome MCP Proxy app. The app now has access to the Home Assistant API for this; only a separate process holds that token, and it can only call the ESPHome tools.
+- `secrets.yaml` can't be read through the ESPHome MCP.
+- Fixed: Fli gave prices in dollars instead of `default_currency` when the assistant named no currency.
+
 ## 0.3.1
 
 - Every tool title now starts with its MCP, for example "Marktplaats · Analyze prices". Clients showed only the title, so it wasn't clear which service a tool belonged to. The names of the tools stay the same. Sync the servers in a Cloudflare portal once and refresh the connector in Claude to see it.

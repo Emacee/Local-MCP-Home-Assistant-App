@@ -17,7 +17,7 @@ import { createLog, createRedact, parseSource, readStdinJson, toolTitle } from "
 
 const id = process.argv[2];
 const mcp = await loadMcp(id);
-const { options, socket, home, logLevel } = await readStdinJson();
+const { options, socket, home, logLevel, bridge } = await readStdinJson();
 const redact = createRedact(mcp.secrets(options));
 const log = createLog(id, logLevel, redact);
 
@@ -66,7 +66,7 @@ async function loadTools(client) {
   });
 }
 
-const upstream = createUpstream({ ...mcp.command(folder), env: mcp.env(options, home), home, log, onConnect: loadTools });
+const upstream = createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: loadTools });
 
 /* ---------------- MCP endpoint ---------------- */
 
@@ -94,7 +94,13 @@ async function createSession(mode) {
       return { content: [{ type: "text", text: `Tool "${name}" is not available on this ${mode} connection.` }], isError: true };
     }
     log("debug", "Tool call", { tool: name, mode });
-    return upstream.request({ method: "tools/call", params: { name, arguments: args ?? {} } }, T.CallToolResultSchema, { signal: extra.signal });
+    let prepared = args ?? {};
+    try {
+      if (mcp.prepare) prepared = mcp.prepare(name, prepared, options);
+    } catch (err) {
+      return { content: [{ type: "text", text: err.message }], isError: true };
+    }
+    return upstream.request({ method: "tools/call", params: { name, arguments: prepared } }, T.CallToolResultSchema, { signal: extra.signal });
   });
   const forward = (request, result) => server.setRequestHandler(request, (req, extra) =>
     upstream.request({ method: req.method, params: req.params ?? {} }, result, { signal: extra.signal }));
