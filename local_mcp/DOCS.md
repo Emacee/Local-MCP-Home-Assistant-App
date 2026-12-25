@@ -3,7 +3,7 @@
 ## Set up
 
 1. In **Configuration**, switch on the MCPs you want and fill in their settings.
-2. Set `public_url` if clients connect from outside, for example `https://local-mcp.example.com` (no path).
+2. Set `public_url` if clients connect from outside, for example `https://mcp.example.com` (no path).
 3. Start the app. If `access_token` is empty, one is generated and appears in Configuration.
 4. Open the app's page in the sidebar for the addresses and the state of each MCP.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Examples use `https://mcp.example.com` as the public address.
+
 ## 0.1.0
 
 First version.

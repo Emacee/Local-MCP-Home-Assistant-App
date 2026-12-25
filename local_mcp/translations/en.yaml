@@ -1,7 +1,7 @@
 configuration:
   public_url:
     name: "Public address"
-    description: "For example https://local-mcp.example.com, no path. Empty for local use only."
+    description: "For example https://mcp.example.com, no path. Empty for local use only."
   access_token:
     name: "Access token"
     description: "Entered once per connection on the sign-in page. Empty = generated. Changing it revokes every connection."

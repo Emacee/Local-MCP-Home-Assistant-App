@@ -1,7 +1,7 @@
 configuration:
   public_url:
     name: "Publiek adres"
-    description: "Bijvoorbeeld https://local-mcp.example.com, zonder pad. Leeg bij alleen lokaal gebruik."
+    description: "Bijvoorbeeld https://mcp.example.com, zonder pad. Leeg bij alleen lokaal gebruik."
   access_token:
     name: "Toegangstoken"
     description: "Vul je één keer per koppeling in op de aanmeldpagina. Leeg = wordt gegenereerd. Wijzigen trekt alle koppelingen in."
