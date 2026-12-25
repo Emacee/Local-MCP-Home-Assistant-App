@@ -3,7 +3,7 @@
 import path from "node:path";
 
 // Every reviewed tool; one that is not listed stays hidden.
-export const TOOLS = ["search_flights", "search_dates", "explore_destinations", "get_booking_options", "search_airports"];
+export const TOOLS = ["search_flights", "search_dates", "search_explore", "get_booking_options", "find_airports"];
 
 export default {
   id: "fli",

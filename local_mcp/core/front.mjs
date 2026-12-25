@@ -2,6 +2,7 @@
 // MCP request on to the socket of exactly one MCP. It keeps no settings or
 // credentials of any MCP and never looks inside a request or an answer.
 import http from "node:http";
+import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
 import express from "express";
@@ -31,6 +32,18 @@ const origin = (req) => publicOrigin || `${req.protocol}://${req.get("host")}`;
 
 const oauth = createOAuth({ file: path.join(process.env.HOME, "oauth.json"), accessToken, origin, find, log });
 
+// Right after a start an MCP may need a few seconds before its socket answers.
+const START_WAIT_MS = 20_000;
+const answers = (socketPath) => new Promise((resolve) => {
+  const socket = net.connect(socketPath);
+  socket.once("connect", () => { socket.destroy(); resolve(true); });
+  socket.once("error", () => resolve(false));
+});
+async function waitForSocket(socketPath, res) {
+  const until = Date.now() + START_WAIT_MS;
+  while (!res.destroyed && Date.now() < until && !(await answers(socketPath))) await new Promise((r) => setTimeout(r, 250));
+}
+
 const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", "loopback, linklocal, uniquelocal");
@@ -42,7 +55,7 @@ if (fs.existsSync(iconFile)) {
   app.get(["/favicon.ico", "/icon.png", "/apple-touch-icon.png"], (_req, res) => res.set("Cache-Control", "public, max-age=86400").type("png").send(icon));
 }
 
-app.all("/:id/:mode/mcp", (req, res) => {
+app.all("/:id/:mode/mcp", async (req, res) => {
   const ep = find(req.params.id, req.params.mode);
   if (!ep) return res.status(404).json({ error: "not_found" });
   const token = /^bearer\s+(\S+)\s*$/i.exec(req.headers.authorization ?? "")?.[1];
@@ -51,6 +64,9 @@ app.all("/:id/:mode/mcp", (req, res) => {
     return res.status(401).json({ error: "unauthorized" });
   }
   if (Number(req.headers["content-length"] ?? 0) > MAX_BODY) return res.status(413).json({ error: "too_large" });
+
+  await waitForSocket(ep.socket, res);
+  if (res.destroyed) return;
 
   // An allow list: no token, cookie or address of the caller goes along.
   const headers = { host: "localhost" };

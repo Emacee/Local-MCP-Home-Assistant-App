@@ -4,6 +4,7 @@
 
 - New: **Fli**, flight search through Google Flights. Off until you switch it on. Source: Fli 0.11.1, commit `f43a92d`.
 - The base image is now named in the Dockerfile; the deprecated `build.yaml` is gone.
+- Fixed: a request in the first seconds after a start waits until the MCP is up, instead of failing with 503.
 
 ## 0.1.1
 

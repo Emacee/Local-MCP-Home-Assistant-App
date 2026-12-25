@@ -207,7 +207,7 @@ try {
     const dry = await nl.callTool({ name: "nl_gov_ask", arguments: { question: "inwoners Utrecht", dryRun: true } });
     assert.ok(dry.content.length);
     const fli = await connect("fli/read", tokens["fli/read"].access_token);
-    assert.match(JSON.stringify(await fli.callTool({ name: "search_airports", arguments: { query: "Schiphol" } })), /AMS/);
+    assert.match(JSON.stringify(await fli.callTool({ name: "find_airports", arguments: { query: "Schiphol" } })), /AMS/);
     await Promise.all([fli.close(), mp.close(), picnic.close(), nl.close()]);
   });
 
