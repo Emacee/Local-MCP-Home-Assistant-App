@@ -1,9 +1,9 @@
 name: "Local MCP"
-version: "0.2.0"
+version: "0.3.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
-  Picnic and flight search.
+  Tweakers, Picnic and flight search.
   Switch each one on in the configuration, with separate read and write
   addresses for Claude, Hermes and other MCP clients.
 url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
@@ -68,6 +68,10 @@ options:
     enabled: false
     default_currency: "EUR"
     default_cabin_class: "ECONOMY"
+  pricewatch:
+    enabled: false
+  aanbod:
+    enabled: false
 schema:
   # str instead of url and email: the Companion app mishandles those types.
   public_url: str?
@@ -109,3 +113,7 @@ schema:
     default_currency: match(^[A-Z]{3}$)
     default_cabin_class: list(ECONOMY|PREMIUM_ECONOMY|BUSINESS|FIRST)
     max_results: int(1,100)?
+  pricewatch:
+    enabled: bool
+  aanbod:
+    enabled: bool

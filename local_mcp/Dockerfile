@@ -30,6 +30,14 @@ FROM tools AS fli
 COPY mcps/fli/source.yaml mcps/fli/build.sh /build/mcp/
 RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/fli
 
+FROM tools AS pricewatch
+COPY mcps/pricewatch/source.yaml mcps/pricewatch/build.sh /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/pricewatch
+
+FROM tools AS aanbod
+COPY mcps/aanbod/source.yaml mcps/aanbod/build.sh /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/aanbod
+
 FROM tools AS core
 WORKDIR /app
 COPY core/package.json core/package-lock.json ./
@@ -42,7 +50,7 @@ RUN for i in 1 2 3 4; do \
       echo "Attempt $i failed; retrying"; sleep 3; \
     done; exit 1
 # One user per process; the numbers are also in core/main.mjs and mcp.mjs.
-RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004; do \
+RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006; do \
       addgroup -S -g "${u#*:}" "mcp-${u%:*}" && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u "${u#*:}" -G "mcp-${u%:*}" "mcp-${u%:*}"; \
     done
 COPY --from=core /app/node_modules /app/node_modules
@@ -50,6 +58,8 @@ COPY --from=nlgov /app/mcps/nlgov /app/mcps/nlgov
 COPY --from=marktplaats /app/mcps/marktplaats /app/mcps/marktplaats
 COPY --from=picnic /app/mcps/picnic/server /app/mcps/picnic/server
 COPY --from=fli /app/mcps/fli /app/mcps/fli
+COPY --from=pricewatch /app/mcps/pricewatch /app/mcps/pricewatch
+COPY --from=aanbod /app/mcps/aanbod /app/mcps/aanbod
 COPY core /app/core
 COPY mcps /app/mcps
 COPY icon.png /app/icon.png

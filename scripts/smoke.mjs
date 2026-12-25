@@ -13,6 +13,8 @@ import os from "node:os";
 import path from "node:path";
 import { TOOLS as MARKTPLAATS } from "../local_mcp/mcps/marktplaats/mcp.mjs";
 import { TOOLS as FLI } from "../local_mcp/mcps/fli/mcp.mjs";
+import { TOOLS as PRICEWATCH } from "../local_mcp/mcps/pricewatch/mcp.mjs";
+import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
 import { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
 
 const require = createRequire(new URL("../local_mcp/core/package.json", import.meta.url));
@@ -36,6 +38,8 @@ const OPTIONS = {
   // No e-mail address: then Picnic is never contacted.
   picnic: { enabled: true, email: "", password: SECRET.password, country_code: "NL", allow_cart_changes: true, allow_delivery_changes: false, allow_account_details: false },
   fli: { enabled: true, default_currency: "EUR", default_cabin_class: "ECONOMY" },
+  pricewatch: { enabled: true },
+  aanbod: { enabled: true },
 };
 
 let port = 18110;
@@ -114,8 +118,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006 };
 
 startApp(OPTIONS);
 try {
@@ -178,12 +182,15 @@ try {
     assert.deepEqual(tools["marktplaats/write"], ["set_favorite"]);
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
-    assert.deepEqual(tools["fli/read"], [...FLI].sort());
+    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
     const nl = tools["nlgov/read"];
     for (const name of ["nl_gov_ask", "bag_address_detail", "tweede_kamer_debatten", "knmi_warnings"]) assert.ok(nl.includes(name), name);
     for (const name of ["ned_energie_search", "ns_reisinformatie", "gehoord_debat_get"]) assert.ok(!nl.includes(name), name);
-    const everything = Object.values(tools).flat();
-    assert.equal(new Set(everything).size, everything.length, "no tool appears twice");
+    // Two MCPs may use the same name; reading and writing within one may not.
+    for (const id of new Set(ALL.map((address) => address.split("/")[0]))) {
+      const names = [...(tools[`${id}/read`] ?? []), ...(tools[`${id}/write`] ?? [])];
+      assert.equal(new Set(names).size, names.length, `${id}: no tool appears twice`);
+    }
   });
   await check("a tool of the other address or a switched-off tool can't be called", async () => {
     for (const [address, name] of [
@@ -208,11 +215,13 @@ try {
     assert.ok(dry.content.length);
     const fli = await connect("fli/read", tokens["fli/read"].access_token);
     assert.match(JSON.stringify(await fli.callTool({ name: "find_airports", arguments: { query: "Schiphol" } })), /AMS/);
-    await Promise.all([fli.close(), mp.close(), picnic.close(), nl.close()]);
+    const pricewatch = await connect("pricewatch/read", tokens["pricewatch/read"].access_token);
+    assert.match(JSON.stringify(await pricewatch.callTool({ name: "list_categories", arguments: { filter: "smartphones" } })), /smartphones/);
+    await Promise.all([pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
   });
 
   await check("one MCP can't reach the files, socket, memory or settings of another", async () => {
-    const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2004)))`));
+    const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2006)))`));
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
       assert.ok(own.length >= (name === "front" ? 1 : 2), `${name} runs as its own user`);
@@ -245,7 +254,7 @@ try {
   await check("the status page works, and only for Home Assistant", async () => {
     const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(r.status,await r.text()))`);
     assert.match(page, /^200 /);
-    for (const text of ["NL-Gov", "Marktplaats", "Picnic", "https://local-mcp.example.com/picnic/write/mcp", "jasp-nerd", "WAINUT", "Ivo Toby", "Punit Arani", "vul e-mail en wachtwoord in"]) assert.ok(page.includes(text), text);
+    for (const text of ["NL-Gov", "Marktplaats", "Picnic", "https://local-mcp.example.com/picnic/write/mcp", "jasp-nerd", "WAINUT", "Ivo Toby", "Punit Arani", "Ramses Leroi", "Frank Wiersma", "vul e-mail en wachtwoord in"]) assert.ok(page.includes(text), text);
     const pressed = app.root(`fetch("http://127.0.0.1:${app.ingress}/action/picnic/relogin",{method:"POST"}).then(async r=>console.log(r.status,await r.text()))`);
     assert.match(pressed, /^200 [^]*Picnic: vul e-mail/);
     assert.match(app.root(`fetch("http://127.0.0.1:${app.ingress}/",{method:"POST",headers:{"sec-fetch-site":"cross-site"}}).then(r=>console.log(r.status))`), /403/);

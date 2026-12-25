@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- New: **Tweakers Pricewatch**. Source: tweakers-mcp 0.1.0, commit `37042e2`.
+- New: **Tweakers Vraag & Aanbod**. Source: tweakers-aanbod-mcp 0.1.0, commit `65f166d`.
+- Both are off until you switch them on, only read, and have a connection test on the app's page.
+- Documentation: connecting through a Cloudflare portal, connecting Hermes, and encrypted backups.
+
 ## 0.2.0
 
 - New: **Fli**, flight search through Google Flights. Off until you switch it on. Source: Fli 0.11.1, commit `f43a92d`.

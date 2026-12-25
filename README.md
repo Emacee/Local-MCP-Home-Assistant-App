@@ -10,6 +10,8 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Marktplaats](local_mcp/mcps/marktplaats/) | yes | optional | [marktplaats-mcp](https://github.com/jasp-nerd/marktplaats-mcp) by jasp-nerd | MIT |
 | [Picnic](local_mcp/mcps/picnic/) | yes | optional | [mcp-picnic](https://github.com/ivo-toby/mcp-picnic) by Ivo Toby | MIT |
 | [Fli](local_mcp/mcps/fli/) (flights) | yes | – | [Fli](https://github.com/punitarani/fli) by Punit Arani | MIT |
+| [Tweakers Pricewatch](local_mcp/mcps/pricewatch/) | yes | – | [tweakers-mcp](https://github.com/rleroi/tweakers-mcp) by Ramses Leroi | MIT |
+| [Tweakers Vraag & Aanbod](local_mcp/mcps/aanbod/) | yes | – | [tweakers-aanbod-mcp](https://github.com/frankwiersma/tweakers-aanbod-mcp) by Frank Wiersma | MIT |
 
 ## Install
 

@@ -88,5 +88,17 @@ configuration:
         name: "Reisklasse"
       max_results:
         name: "Maximaal aantal resultaten"
+  pricewatch:
+    name: "Tweakers Pricewatch"
+    description: "Producten, specificaties en winkelprijzen zoeken. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
+  aanbod:
+    name: "Tweakers Vraag & Aanbod"
+    description: "Tweedehands advertenties zoeken. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
 network:
   8110/tcp: "MCP en aanmelden"

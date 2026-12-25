@@ -15,14 +15,39 @@
 | `/marktplaats/read/mcp`, `/marktplaats/write/mcp` | Marktplaats |
 | `/picnic/read/mcp`, `/picnic/write/mcp` | Picnic |
 | `/fli/read/mcp` | Fli |
+| `/pricewatch/read/mcp` | Tweakers Pricewatch |
+| `/aanbod/read/mcp` | Tweakers Vraag & Aanbod |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
 
-## Connect through Cloudflare
+## Connect clients
 
-1. Tunnel: add a public hostname, type HTTP, URL `<address of Home Assistant>:8110`, no path. Put no Cloudflare Access login in front of this hostname.
-2. Check `https://<hostname>/health`; it answers `{"ok":true,...}`.
-3. Add each address as an MCP server with OAuth in a Cloudflare MCP server portal, or directly as a custom connector in Claude.
+There are two ways to connect. Clients on your own network can also use `http://<address of Home Assistant>:8110` in place of the public hostname; leave `public_url` empty then.
+
+### One URL for everything: a Cloudflare MCP server portal
+
+1. **Tunnel:** add a public hostname, for example `mcp.example.com`: type HTTP, URL `<address of Home Assistant>:8110`, no path. Put no Cloudflare Access login in front of this hostname.
+2. Check `https://mcp.example.com/health`; it answers `{"ok":true,...}`.
+3. **Servers:** in Zero Trust → Access controls → MCP Portals → MCP servers, add every address you use as a server with OAuth, for example `https://mcp.example.com/picnic/read/mcp`. Authenticate it with the `access_token` from Configuration.
+4. **Portal:** make a portal with these servers on a hostname of its own, for example `mcp-portal.example.com`. It can't share the hostname of step 1. Allow only yourself.
+5. **Client:** use `https://mcp-portal.example.com/mcp`. In the portal you switch each server on and off, so reading and writing stay separate per MCP.
+
+**Claude:** Settings → Connectors → add a custom connector with the portal URL, and sign in.
+
+**Hermes:** make a service token in Cloudflare Access, and add a Service Auth policy for it to the portal and to each server. Put both values in `~/.hermes/.env` and refer to them in `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  home:
+    url: "https://mcp-portal.example.com/mcp"
+    headers:
+      CF-Access-Client-Id: "${CF_ACCESS_CLIENT_ID}"
+      CF-Access-Client-Secret: "${CF_ACCESS_CLIENT_SECRET}"
+```
+
+### One connector per MCP
+
+Add an address such as `https://mcp.example.com/picnic/read/mcp` directly in Claude and enter the `access_token` on the sign-in page. In Hermes, add the address with `auth: oauth`.
 
 ## Options
 
@@ -54,12 +79,23 @@ A write address exists only when at least one write permission is on. Every addr
 
 **Fli** needs no account. `default_currency`, `default_cabin_class` and `max_results` apply when the assistant names none.
 
+**Tweakers Pricewatch** (`pricewatch`) and **Tweakers Vraag & Aanbod** (`aanbod`) need no account and have no other options. **Test de verbinding** on the app's page shows whether Tweakers answers. Both read Tweakers' web pages, so they can stop working when the site changes or limits your IP address.
+
 These permissions are the upper limit. Within it you switch reading and writing on and off per client.
 
 ## Security
 
-- `/data`, and so every backup, contains your settings, including passwords. Encrypt your backups.
 - An assistant that reads messages or listings also reads text written by others. Keep write tools on "ask first".
+
+## Backups
+
+Your settings, including passwords and cookies, are part of every backup that contains this app. An app can't encrypt its own part; Home Assistant encrypts the backup as a whole, separately for each location.
+
+- Settings → System → Backups → Configure backup settings → Locations → the cog next to each location: encryption must be on.
+- Keep the encryption key (emergency kit) outside Home Assistant. Without it a backup can't be restored.
+- A download from the Backups page is decrypted unless you choose the encrypted version.
+- A backup app of its own, such as one for OneDrive or Google Drive, has its own password setting. Fill it in.
+- `ha backups new` and the backup actions only encrypt when you give a password.
 
 ## Troubleshooting
 

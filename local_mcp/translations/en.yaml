@@ -88,5 +88,17 @@ configuration:
         name: "Cabin class"
       max_results:
         name: "Maximum number of results"
+  pricewatch:
+    name: "Tweakers Pricewatch"
+    description: "Search products, specifications and shop prices. No account needed."
+    fields:
+      enabled:
+        name: "On"
+  aanbod:
+    name: "Tweakers Vraag & Aanbod"
+    description: "Search second-hand listings. No account needed."
+    fields:
+      enabled:
+        name: "On"
 network:
   8110/tcp: "MCP and sign-in"

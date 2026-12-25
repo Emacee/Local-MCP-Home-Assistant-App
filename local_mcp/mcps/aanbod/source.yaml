@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: tweakers-aanbod-mcp
+author: Frank Wiersma
+repo: https://github.com/frankwiersma/tweakers-aanbod-mcp
+branch: main
+commit: 65f166df5d04f49c287e01b4b7016eac100d6d9b
+version: 0.1.0
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "src pyproject.toml uv.lock"

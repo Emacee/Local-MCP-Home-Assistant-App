@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: tweakers-mcp
+author: Ramses Leroi
+repo: https://github.com/rleroi/tweakers-mcp
+branch: main
+commit: 37042e2c044d742859d2803dddbac225001c3da7
+version: 0.1.0
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "src pyproject.toml uv.lock"

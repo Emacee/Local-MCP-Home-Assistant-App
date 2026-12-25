@@ -10,8 +10,11 @@ NL-GOV-MCP       WAINUT B.V.   Apache-2.0  https://github.com/WAINUTAI/NL-GOV-MC
 marktplaats-mcp  jasp-nerd     MIT         https://github.com/jasp-nerd/marktplaats-mcp
 mcp-picnic       Ivo Toby      MIT         https://github.com/ivo-toby/mcp-picnic
 Fli              Punit Arani   MIT         https://github.com/punitarani/fli
+tweakers-mcp     Ramses Leroi  MIT         https://github.com/rleroi/tweakers-mcp
+tweakers-aanbod-mcp
+                 Frank Wiersma MIT         https://github.com/frankwiersma/tweakers-aanbod-mcp
 
 This is an independent project. It is not affiliated with, endorsed by or
 supported by those authors, the Dutch government, Marktplaats, 2dehands,
-Adevinta, Picnic Technologies B.V. or Google. Names are trademarks of their owners and
-only say which service an MCP talks to.
+Adevinta, Picnic Technologies B.V., Google, Tweakers or DPG Media. Names are
+trademarks of their owners and only say which service an MCP talks to.
