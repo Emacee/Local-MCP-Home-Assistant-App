@@ -14,6 +14,7 @@
 | `/nlgov/read/mcp` | NL-Gov |
 | `/marktplaats/read/mcp`, `/marktplaats/write/mcp` | Marktplaats |
 | `/picnic/read/mcp`, `/picnic/write/mcp` | Picnic |
+| `/fli/read/mcp` | Fli |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
 
@@ -50,6 +51,8 @@ A write address exists only when at least one write permission is on. Every addr
 | `allow_account_details` | read | your profile, payment profile and wallet |
 | `allow_cart_changes` | write | changing the cart and saved recipes |
 | `allow_delivery_changes` | write | choosing a slot, cancelling, rating, mailing an invoice |
+
+**Fli** needs no account. `default_currency`, `default_cabin_class` and `max_results` apply when the assistant names none.
 
 These permissions are the upper limit. Within it you switch reading and writing on and off per client.
 

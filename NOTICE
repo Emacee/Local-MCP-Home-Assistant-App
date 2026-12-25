@@ -9,8 +9,9 @@ upstream folder of each MCP and are shipped in the image.
 NL-GOV-MCP       WAINUT B.V.   Apache-2.0  https://github.com/WAINUTAI/NL-GOV-MCP
 marktplaats-mcp  jasp-nerd     MIT         https://github.com/jasp-nerd/marktplaats-mcp
 mcp-picnic       Ivo Toby      MIT         https://github.com/ivo-toby/mcp-picnic
+Fli              Punit Arani   MIT         https://github.com/punitarani/fli
 
 This is an independent project. It is not affiliated with, endorsed by or
 supported by those authors, the Dutch government, Marktplaats, 2dehands,
-Adevinta or Picnic Technologies B.V. Names are trademarks of their owners and
+Adevinta, Picnic Technologies B.V. or Google. Names are trademarks of their owners and
 only say which service an MCP talks to.

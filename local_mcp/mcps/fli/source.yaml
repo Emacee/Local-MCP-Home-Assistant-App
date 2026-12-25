@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: Fli
+author: Punit Arani
+repo: https://github.com/punitarani/fli
+branch: main
+commit: f43a92d85fcab34d80ea822c6cb0870aaeb33d90
+version: 0.11.1
+license: MIT
+license_files: "LICENSE.txt"
+# Only a change in these paths counts as an update.
+paths: "fli pyproject.toml uv.lock"

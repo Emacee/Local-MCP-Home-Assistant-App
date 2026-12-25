@@ -9,6 +9,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [NL-Gov](local_mcp/mcps/nlgov/) | yes | – | [NL-GOV-MCP](https://github.com/WAINUTAI/NL-GOV-MCP) by WAINUT B.V. | Apache-2.0 |
 | [Marktplaats](local_mcp/mcps/marktplaats/) | yes | optional | [marktplaats-mcp](https://github.com/jasp-nerd/marktplaats-mcp) by jasp-nerd | MIT |
 | [Picnic](local_mcp/mcps/picnic/) | yes | optional | [mcp-picnic](https://github.com/ivo-toby/mcp-picnic) by Ivo Toby | MIT |
+| [Fli](local_mcp/mcps/fli/) (flights) | yes | – | [Fli](https://github.com/punitarani/fli) by Punit Arani | MIT |
 
 ## Install
 

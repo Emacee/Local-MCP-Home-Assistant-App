@@ -75,5 +75,18 @@ configuration:
         name: "Write: deliveries"
       allow_account_details:
         name: "Read: account and payment details"
+  fli:
+    name: "Fli"
+    description: "Search flights through Google Flights. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      default_currency:
+        name: "Currency"
+        description: "Three-letter code, for example EUR."
+      default_cabin_class:
+        name: "Cabin class"
+      max_results:
+        name: "Maximum number of results"
 network:
   8110/tcp: "MCP and sign-in"

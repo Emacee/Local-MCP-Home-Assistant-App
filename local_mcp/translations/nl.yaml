@@ -75,5 +75,18 @@ configuration:
         name: "Schrijven: bezorging"
       allow_account_details:
         name: "Lezen: account- en betaalgegevens"
+  fli:
+    name: "Fli"
+    description: "Vluchten zoeken via Google Flights. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      default_currency:
+        name: "Valuta"
+        description: "Drielettercode, bijvoorbeeld EUR."
+      default_cabin_class:
+        name: "Reisklasse"
+      max_results:
+        name: "Maximaal aantal resultaten"
 network:
   8110/tcp: "MCP en aanmelden"

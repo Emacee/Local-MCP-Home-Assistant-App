@@ -28,8 +28,7 @@ jobs:
           node-version: 22
       - name: Build the image
         run: |
-          base="$(sed -n 's/^  ${{ matrix.arch }}: //p' local_mcp/build.yaml)"
-          docker build -t local-mcp:test --build-arg BUILD_FROM="$base" local_mcp
+          docker build -t local-mcp:test local_mcp
       - name: Test it
         run: |
           npm ci --prefix local_mcp/core --ignore-scripts --no-audit --no-fund
