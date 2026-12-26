@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- New: **IKEA** (`ikea`, `/ikea/read/mcp`): search products and prices, and check live stock per store, also for a whole shopping list, and find the store that has everything. Searches IKEA Nederland unless you pick another country or the question names one. Off until you switch it on, only reads. Source: ikea-mcp 2.2.0, commit `bf52b32`.
+
 ## 0.9.0
 
 - Car parts and tyres are now two MCPs, each with its own address and switch: **Car parts** (`autoparts`, `/autoparts/read/mcp`) with `search_part`, and **Tyres** (`tyres`, `/tyres/read/mcp`) with `search_tyres`. Tyres is off until you switch it on, also if you used it in Car parts before; add its address to your MCP client.

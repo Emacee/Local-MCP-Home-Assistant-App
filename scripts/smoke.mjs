@@ -18,6 +18,7 @@ import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
 import { TOOLS as AUTOSCOUT24 } from "../local_mcp/mcps/autoscout24/mcp.mjs";
 import { TOOLS as AUTOPARTS } from "../local_mcp/mcps/autoparts/mcp.mjs";
 import { TOOLS as TYRES } from "../local_mcp/mcps/tyres/mcp.mjs";
+import { TOOLS as IKEA } from "../local_mcp/mcps/ikea/mcp.mjs";
 import { TOOLS as DEALS } from "../local_mcp/mcps/deals/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
 import picnicMcp, { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
@@ -26,7 +27,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", deals: "Aanbiedingen", esphome: "ESPHome" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", deals: "Aanbiedingen", ikea: "IKEA", esphome: "ESPHome" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,6 +51,7 @@ const OPTIONS = {
   autoparts: { enabled: true },
   tyres: { enabled: true },
   deals: { enabled: true },
+  ikea: { enabled: true, country: "NL" },
   esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
 };
 
@@ -151,8 +153,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "deals/read", "esphome/read", "esphome/write"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, bridge: 2100 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "deals/read", "ikea/read", "esphome/read", "esphome/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -218,7 +220,7 @@ try {
     assert.deepEqual(tools["marktplaats/write"], ["set_favorite"]);
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
-    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, tyres: TYRES, deals: DEALS })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
+    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, tyres: TYRES, deals: DEALS, ikea: IKEA })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
     assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
     const nl = tools["nlgov/read"];
@@ -267,10 +269,14 @@ try {
     const tyres = await connect("tyres/read", tokens["tyres/read"].access_token);
     const wrong = await tyres.callTool({ name: "search_tyres", arguments: { size: "round", season: "winter" } });
     assert.ok(wrong.isError && /205\/55 R16/.test(wrong.content[0].text));
+    // list_stores reads only the catalog of the source: no question to IKEA.
+    const ikea = await connect("ikea/read", tokens["ikea/read"].access_token);
+    const stores = JSON.parse((await ikea.callTool({ name: "list_stores", arguments: {} })).content[0].text).stores;
+    assert.ok(stores.length > 5 && stores.every((s) => s.countryCode === "NL"), "IKEA uses the configured country");
     const deals = await connect("deals/read", tokens["deals/read"].access_token);
     const short = await deals.callTool({ name: "folder_deals", arguments: { keyword: "x" } });
     assert.ok(short.isError && /too short/.test(short.content[0].text));
-    await Promise.all([deals.close(), tyres.close(), autoparts.close(), esphome.close(), pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
+    await Promise.all([ikea.close(), deals.close(), tyres.close(), autoparts.close(), esphome.close(), pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
   });
 
   await check("one MCP can't reach the files, socket, memory or settings of another", async () => {
@@ -369,7 +375,7 @@ try {
     await until("not every MCP was tried", () => app.logs().includes("Every MCP is known"));
     await until("they don't sleep", () => awake().length === 0, 15);
     const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(await r.text()))`);
-    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 6, "all but ESPHome and Picnic, which are asked for their state");
+    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 7, "all but ESPHome and Picnic, which are asked for their state");
     assert.ok(picnicMcp.keepRunning({ email: "a", password: "b" }) && !picnicMcp.keepRunning({ email: "", password: "" }), "a Picnic login stays");
   });
   await check("a client sees the same tools while the MCP server itself keeps sleeping", async () => {

@@ -26,6 +26,10 @@ FROM tools AS picnic
 COPY mcps/picnic/source.yaml mcps/picnic/build.sh mcps/picnic/server.mjs /build/mcp/
 RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/picnic
 
+FROM tools AS ikea
+COPY mcps/ikea/source.yaml mcps/ikea/build.sh /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/ikea
+
 FROM tools AS fli
 COPY mcps/fli/source.yaml mcps/fli/build.sh /build/mcp/
 RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/fli
@@ -60,13 +64,14 @@ RUN for i in 1 2 3 4; do \
       echo "Attempt $i failed; retrying"; sleep 3; \
     done; exit 1
 # One user per process; the numbers are also in core/main.mjs and mcp.mjs.
-RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006 esphome:2007 autoscout24:2008 autoparts:2009 deals:2010 tyres:2011 bridge:2100; do \
+RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006 esphome:2007 autoscout24:2008 autoparts:2009 deals:2010 tyres:2011 ikea:2012 bridge:2100; do \
       addgroup -S -g "${u#*:}" "mcp-${u%:*}" && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u "${u#*:}" -G "mcp-${u%:*}" "mcp-${u%:*}"; \
     done
 COPY --from=core /app/node_modules /app/node_modules
 COPY --from=nlgov /app/mcps/nlgov /app/mcps/nlgov
 COPY --from=marktplaats /app/mcps/marktplaats /app/mcps/marktplaats
 COPY --from=picnic /app/mcps/picnic/server /app/mcps/picnic/server
+COPY --from=ikea /app/mcps/ikea/server /app/mcps/ikea/server
 COPY --from=fli /app/mcps/fli /app/mcps/fli
 COPY --from=pricewatch /app/mcps/pricewatch /app/mcps/pricewatch
 COPY --from=aanbod /app/mcps/aanbod /app/mcps/aanbod

@@ -130,6 +130,15 @@ configuration:
     fields:
       enabled:
         name: "Aan"
+  ikea:
+    name: "IKEA"
+    description: "Producten, prijzen en live voorraad per IKEA-winkel, ook voor een hele boodschappenlijst. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      country:
+        name: "Land"
+        description: "Welke IKEA wordt doorzocht als de vraag geen land of winkel noemt."
   esphome:
     name: "ESPHome"
     description: "Apparaten, YAML, logs en firmware van ESPHome Device Builder. Heeft in Home Assistant de integraties Model Context Protocol (met ESPHome) en Model Context Protocol Server nodig."
