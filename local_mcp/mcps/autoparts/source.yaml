@@ -1,0 +1,6 @@
+# Written for this app: there is no other source to build or to check weekly.
+name: autoparts
+author: Emacee
+repo: https://github.com/Emacee/Local-MCP-Home-Assistant-App
+license: MIT
+included: false

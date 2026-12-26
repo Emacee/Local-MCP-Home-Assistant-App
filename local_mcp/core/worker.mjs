@@ -12,7 +12,6 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import * as T from "@modelcontextprotocol/sdk/types.js";
 import { loadMcp, MODES } from "./registry.mjs";
-import { createUpstream } from "./upstream.mjs";
 import { createLog, createRedact, parseSource, readStdinJson, toolTitle } from "./util.mjs";
 
 const id = process.argv[2];
@@ -66,7 +65,10 @@ async function loadTools(client) {
   });
 }
 
-const upstream = createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: loadTools });
+// Loaded only when used, to keep the other kind of worker small.
+const upstream = mcp.local
+  ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: loadTools })
+  : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: loadTools });
 
 /* ---------------- MCP endpoint ---------------- */
 

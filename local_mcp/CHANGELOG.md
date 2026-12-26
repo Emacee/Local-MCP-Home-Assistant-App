@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- New: **Car parts and tyres** (`autoparts`): compares part prices at Motointegrator and MijnAutoOnderdelen by part number, and tyre prices at Autobandenmarkt, BandenConcurrent and Euromaster by size. Off until you switch it on, only reads, and has a test of every shop on the app's page.
+- Less memory: every process of the app itself now has a smaller buffer, and an MCP written for this app runs without a second process.
+
 ## 0.5.0
 
 - New: **AutoScout24**: search cars, read advertisements, compare prices and look up dealers. Off until you switch it on, only reads, and has a connection test on the app's page. Source: autoscout24-mcp 0.2.3, commit `c471e22`, without its browser fallback. The source has no published licence yet; see its README in the repository.

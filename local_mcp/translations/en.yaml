@@ -109,6 +109,12 @@ configuration:
       market:
         name: "Country"
         description: "Which AutoScout24 site to search; com is the international one."
+  autoparts:
+    name: "Car parts and tyres"
+    description: "Compare prices at Motointegrator, MijnAutoOnderdelen, Autobandenmarkt, BandenConcurrent and Euromaster. No account needed."
+    fields:
+      enabled:
+        name: "On"
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

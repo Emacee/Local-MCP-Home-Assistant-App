@@ -1,3 +1,3 @@
 # Local MCP
 
-One app for all your MCP servers: NL-Gov open data, Marktplaats, Picnic, Fli (flights), Tweakers Pricewatch, Tweakers Vraag & Aanbod, AutoScout24 and ESPHome, each with a separate read and write address. See the Documentation tab.
+One app for all your MCP servers: NL-Gov open data, Marktplaats, Picnic, Fli (flights), Tweakers Pricewatch, Tweakers Vraag & Aanbod, AutoScout24, car parts and tyres, and ESPHome, each with a separate read and write address. See the Documentation tab.
