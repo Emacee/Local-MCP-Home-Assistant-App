@@ -12,6 +12,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Fli](local_mcp/mcps/fli/) (flights) | yes | – | [Fli](https://github.com/punitarani/fli) by Punit Arani | MIT |
 | [Tweakers Pricewatch](local_mcp/mcps/pricewatch/) | yes | – | [tweakers-mcp](https://github.com/rleroi/tweakers-mcp) by Ramses Leroi | MIT |
 | [Tweakers Vraag & Aanbod](local_mcp/mcps/aanbod/) | yes | – | [tweakers-aanbod-mcp](https://github.com/frankwiersma/tweakers-aanbod-mcp) by Frank Wiersma | MIT |
+| [AutoScout24](local_mcp/mcps/autoscout24/) | yes | – | [autoscout24-mcp](https://github.com/adambenhassen/autoscout24-mcp) by Adam Benhassen | none published |
 | [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
 
 ## Install

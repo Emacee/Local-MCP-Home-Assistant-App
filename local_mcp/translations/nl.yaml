@@ -100,6 +100,15 @@ configuration:
     fields:
       enabled:
         name: "Aan"
+  autoscout24:
+    name: "AutoScout24"
+    description: "Auto's, prijzen en dealers zoeken. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      market:
+        name: "Land"
+        description: "Welke AutoScout24-site wordt doorzocht; com is de internationale."
   esphome:
     name: "ESPHome"
     description: "Apparaten, YAML, logs en firmware van ESPHome Device Builder. Heeft in Home Assistant de integraties Model Context Protocol (met ESPHome) en Model Context Protocol Server nodig."

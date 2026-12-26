@@ -13,8 +13,10 @@ Fli              Punit Arani   MIT         https://github.com/punitarani/fli
 tweakers-mcp     Ramses Leroi  MIT         https://github.com/rleroi/tweakers-mcp
 tweakers-aanbod-mcp
                  Frank Wiersma MIT         https://github.com/frankwiersma/tweakers-aanbod-mcp
+autoscout24-mcp  Adam Benhassen
+                               none        https://github.com/adambenhassen/autoscout24-mcp
 
 This is an independent project. It is not affiliated with, endorsed by or
 supported by those authors, the Dutch government, Marktplaats, 2dehands,
-Adevinta, Picnic Technologies B.V., Google, Tweakers, DPG Media or ESPHome. Names are
-trademarks of their owners and only say which service an MCP talks to.
+Adevinta, Picnic Technologies B.V., Google, Tweakers, DPG Media, AutoScout24
+or ESPHome. Names are trademarks of their owners and only say which service an MCP talks to.

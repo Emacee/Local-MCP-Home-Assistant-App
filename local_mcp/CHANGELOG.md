@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- New: **AutoScout24**: search cars, read advertisements, compare prices and look up dealers. Off until you switch it on, only reads, and has a connection test on the app's page. Source: autoscout24-mcp 0.2.3, commit `c471e22`, without its browser fallback. The source has no published licence yet; see its README in the repository.
+
 ## 0.4.1
 
 - Fixed: every ESPHome tool stayed hidden, because Home Assistant puts `esphome-device-builder__` in front of the names.

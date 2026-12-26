@@ -38,6 +38,16 @@ FROM tools AS aanbod
 COPY mcps/aanbod/source.yaml mcps/aanbod/build.sh /build/mcp/
 RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/aanbod
 
+# Alpine 3.22 has an older Go than this source needs. Only the binary is kept.
+FROM golang:1.26-alpine AS autoscout24
+RUN for i in 1 2 3 4; do \
+      timeout 180 apk add --no-cache git && exit 0; \
+      echo "Attempt $i failed; retrying"; sleep 3; \
+    done; exit 1
+COPY core/fetch-source.sh /build/fetch-source.sh
+COPY mcps/autoscout24/source.yaml mcps/autoscout24/build.sh /build/mcp/
+RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/autoscout24
+
 FROM tools AS core
 WORKDIR /app
 COPY core/package.json core/package-lock.json ./
@@ -50,7 +60,7 @@ RUN for i in 1 2 3 4; do \
       echo "Attempt $i failed; retrying"; sleep 3; \
     done; exit 1
 # One user per process; the numbers are also in core/main.mjs and mcp.mjs.
-RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006 esphome:2007 bridge:2100; do \
+RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006 esphome:2007 autoscout24:2008 bridge:2100; do \
       addgroup -S -g "${u#*:}" "mcp-${u%:*}" && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u "${u#*:}" -G "mcp-${u%:*}" "mcp-${u%:*}"; \
     done
 COPY --from=core /app/node_modules /app/node_modules
@@ -60,6 +70,7 @@ COPY --from=picnic /app/mcps/picnic/server /app/mcps/picnic/server
 COPY --from=fli /app/mcps/fli /app/mcps/fli
 COPY --from=pricewatch /app/mcps/pricewatch /app/mcps/pricewatch
 COPY --from=aanbod /app/mcps/aanbod /app/mcps/aanbod
+COPY --from=autoscout24 /app/mcps/autoscout24 /app/mcps/autoscout24
 COPY core /app/core
 COPY mcps /app/mcps
 COPY icon.png /app/icon.png
