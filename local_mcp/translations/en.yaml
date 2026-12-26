@@ -130,6 +130,15 @@ configuration:
     fields:
       enabled:
         name: "On"
+  ikea:
+    name: "IKEA"
+    description: "Products, prices and live stock per IKEA store, also for a whole shopping list. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      country:
+        name: "Country"
+        description: "Which IKEA is searched when a question names no country or store."
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

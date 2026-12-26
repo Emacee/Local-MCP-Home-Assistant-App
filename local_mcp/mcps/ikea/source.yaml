@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: ikea-mcp
+author: taejin5314
+repo: https://github.com/taejin5314/ikea-mcp
+branch: main
+commit: bf52b322ab8e71432d0c516802b76f349e70f9ed
+version: 2.2.0
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "src package.json package-lock.json tsconfig.json"
