@@ -16,10 +16,12 @@ tweakers-aanbod-mcp
 autoscout24-mcp  Adam Benhassen
                                none        https://github.com/adambenhassen/autoscout24-mcp
 ikea-mcp         taejin5314    MIT         https://github.com/taejin5314/ikea-mcp
+mcp-server-airbnb
+                 OpenBnB       MIT         https://github.com/openbnb-org/mcp-server-airbnb
 
 This is an independent project. It is not affiliated with, endorsed by or
 supported by those authors, the Dutch government, Marktplaats, 2dehands,
 Adevinta, Picnic Technologies B.V., Google, Tweakers, DPG Media, AutoScout24,
 ESPHome, Motointegrator, MijnAutoOnderdelen, Autobandenmarkt, Delticom,
 BandenConcurrent, Euromaster, Luier.nl, Luieraanbieding.nl, Voordeelmuis,
-Checkjebon or IKEA. Names are trademarks of their owners and only say which service an MCP talks to.
+Checkjebon, IKEA or Airbnb. Names are trademarks of their owners and only say which service an MCP talks to.

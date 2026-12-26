@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: mcp-server-airbnb
+author: OpenBnB
+repo: https://github.com/openbnb-org/mcp-server-airbnb
+branch: main
+commit: 26744063e736c3ea49671de858661777df8b9272
+version: 0.4.0
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "index.ts util.ts types.d.ts package.json package-lock.json tsconfig.json"
