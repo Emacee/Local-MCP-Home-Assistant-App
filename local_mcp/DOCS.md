@@ -60,7 +60,7 @@ Add an address such as `https://mcp.example.com/picnic/read/mcp` directly in Cla
 | `log_level` | `debug` also logs the names of the tools used |
 | `idle_minutes` | An MCP that isn't used this long stops and frees its memory. `0` keeps everything running |
 
-The first call to a sleeping MCP takes a few seconds longer. Clients still see all its tools in the meantime. After a start of the app every MCP runs once, one after the other. Picnic doesn't sleep once an e-mail address and password are filled in, because every start would check the login again.
+The first call to a sleeping MCP takes a few seconds longer. Clients still see all its tools in the meantime. After a start of the app every MCP runs once, one after the other. Picnic never sleeps, because every start would check the login again.
 
 **NL-Gov** works without keys. Tools that need a key stay hidden until it is filled in: `knmi_api_key`, `overheid_api_key`, `dso_api_key`, `ned_api_key`, `ep_online_api_key`, `ns_api_key`, `dnb_api_key`, `gehoord_key`. `bag_api_key` and the LiDO login only add detail.
 

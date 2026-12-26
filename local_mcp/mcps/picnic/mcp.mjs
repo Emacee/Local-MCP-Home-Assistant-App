@@ -43,7 +43,7 @@ export default {
   }),
   // Every start checks the login, and one hiccup of the network then becomes a
   // new login with password and maybe a 2FA code. So it doesn't sleep.
-  keepRunning: (options) => Boolean(options.email && options.password),
+  keepRunning: true,
   secrets: (options) => [options.password, options.email].filter(Boolean),
   classify(tool, options) {
     if (/^picnic_(generate|verify)_2fa_code$/.test(tool.name)) return { reason: "alleen via de statuspagina" };
