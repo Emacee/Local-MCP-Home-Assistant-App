@@ -120,7 +120,7 @@ configuration:
         name: "On"
   deals:
     name: "Deals"
-    description: "Diapers on offer and folder deals of Kruidvat, Trekpleister, PLUS, Lidl and Albert Heijn, from Luier.nl and Voordeelmuis. No account needed."
+    description: "Diapers on offer, folder deals and supermarket prices (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn and more), from Luier.nl, Luieraanbieding.nl, Voordeelmuis and Checkjebon. No account needed."
     fields:
       enabled:
         name: "On"

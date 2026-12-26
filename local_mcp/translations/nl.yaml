@@ -120,7 +120,7 @@ configuration:
         name: "Aan"
   deals:
     name: "Aanbiedingen"
-    description: "Luiers in de aanbieding en folderaanbiedingen van Kruidvat, Trekpleister, PLUS, Lidl en Albert Heijn, via Luier.nl en Voordeelmuis. Geen account nodig."
+    description: "Luiers in de aanbieding, folderaanbiedingen en supermarktprijzen (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn en meer), via Luier.nl, Luieraanbieding.nl, Voordeelmuis en Checkjebon. Geen account nodig."
     fields:
       enabled:
         name: "Aan"

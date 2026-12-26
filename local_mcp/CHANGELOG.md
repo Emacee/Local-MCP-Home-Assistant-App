@@ -2,7 +2,8 @@
 
 ## 0.8.0
 
-- New: **Deals** (`deals`): diapers on offer at Kruidvat, Trekpleister and Albert Heijn with the price per diaper (from Luier.nl), and this week's folder deals of those shops, PLUS and Lidl by keyword (from Voordeelmuis). It marks deals that are new since the last question. Off until you switch it on, only reads, and has a test of both sites on the app's page.
+- New: **Deals** (`deals`): diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl: Kruidvat, Trekpleister, Albert Heijn, PLUS and web shops), this week's folder deals by keyword (Voordeelmuis), and shelf prices of supermarkets for a product or a whole shopping list (Checkjebon.nl). It marks deals that are new since the last question. Off until you switch it on, only reads, and has a test of every site on the app's page.
+- New logo: a Swiss chalet with a server, the Gotthard behind it.
 
 ## 0.7.0
 

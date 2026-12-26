@@ -16,17 +16,43 @@ const euros = (value) => {
 };
 const changed = (site) => new Error(`the page of ${site} looks different than expected; the site may have changed`);
 
+/* ---------------- the shops ---------------- */
+
+// key: [name, slug on Luier.nl, code at Checkjebon]
+export const SHOPS = {
+  kruidvat: ["Kruidvat", "kruidvat", null],
+  trekpleister: ["Trekpleister", "trekpleister", null],
+  etos: ["Etos", null, null],
+  albert_heijn: ["Albert Heijn", "albert-heijn", "ah"],
+  jumbo: ["Jumbo", null, "jumbo"],
+  plus: ["PLUS", null, "plus"],
+  lidl: ["Lidl", null, "lidl"],
+  aldi: ["ALDI", null, "aldi"],
+  dirk: ["Dirk", null, "dirk"],
+  hoogvliet: ["Hoogvliet", null, "hoogvliet"],
+  vomar: ["Vomar", null, "vomar"],
+  dekamarkt: ["DekaMarkt", null, "dekamarkt"],
+  spar: ["SPAR", null, "spar"],
+  poiesz: ["Poiesz", null, "poiesz"],
+};
+export const FAVOURITES = ["kruidvat", "trekpleister", "plus", "lidl", "albert_heijn"];
+export const norm = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const ALIASES = { ah: "albert_heijn", albertheijn: "albert_heijn", lidlviaboodschaapjenl: "lidl" };
+/** The key of a shop as a site writes its name, or undefined. */
+export const shopKey = (name) => {
+  const n = norm(name);
+  return ALIASES[n] ?? Object.keys(SHOPS).find((key) => norm(SHOPS[key][0]) === n);
+};
+
 /* ---------------- Luier.nl ---------------- */
 
-// The shops of this MCP that Luier.nl follows, by its own names.
-export const LUIER_SHOPS = { kruidvat: "kruidvat", trekpleister: "trekpleister", albert_heijn: "albert-heijn" };
 export const SIZES = ["0", "1", "2", "3", "4", "4plus", "5", "5plus", "6", "7", "8"];
 export const KINDS = { diapers: "babyluier", pants: "luierbroekje" };
 const LUIER = "https://luier.nl";
 
 /** Luier.nl: diapers on offer at one shop, cheapest per diaper first (24 at most). */
 export function luierNl(shop, { size, kind } = {}) {
-  const query = new URLSearchParams({ winkel: LUIER_SHOPS[shop] });
+  const query = new URLSearchParams({ winkel: SHOPS[shop][1] });
   if (size) query.set("maat", size);
   if (kind) query.set("soort", KINDS[kind]);
   query.set("sort", "prijs-per-asc");
@@ -59,8 +85,6 @@ export function luierNl(shop, { size, kind } = {}) {
 
 /* ---------------- Voordeelmuis ---------------- */
 
-// The folder shops this MCP watches, as Voordeelmuis writes them.
-export const FOLDER_SHOPS = { kruidvat: "Kruidvat", trekpleister: "Trekpleister", plus: "PLUS", lidl: "Lidl", albert_heijn: "Albert Heijn" };
 const VDM = "https://www.voordeelmuis.nl";
 export const VDM_GAP_MS = 10 * 60_000; // its robots.txt: Crawl-delay 600
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
@@ -97,4 +121,32 @@ export function voordeelmuis(keyword, { waitMs } = {}) {
       };
     }).filter((o) => o.shop && o.url);
   }, { cacheMs: 12 * 60 * 60_000, gapMs: VDM_GAP_MS, waitMs });
+}
+
+/* ---------------- Luieraanbieding.nl ---------------- */
+
+const LA = "https://www.luieraanbieding.nl";
+const LA_SIZE = { "4plus": "4+", "5plus": "5+" };
+
+/** Luieraanbieding.nl: price per diaper at web shops and PLUS, for one size or all. */
+export function luieraanbieding({ size, kind } = {}) {
+  const url = size ? `${LA}/maat/${encodeURIComponent(LA_SIZE[size] ?? size)}` : kind === "pants" ? `${LA}/type/luierbroekjes` : `${LA}/aanbiedingen`;
+  return getPage(url, ({ html }) => {
+    const cards = [...html.matchAll(/<article\b.*?<\/article>/gs)].map((m) => m[0]).filter((c) => c.includes('href="/aanbieding/'));
+    if (!cards.length && !html.includes("luieraanbieding")) throw changed("Luieraanbieding.nl");
+    return cards.map((card) => {
+      const line = pick(card, /<p class="text-xs[^"]*tabular-nums">(.*?)<\/p>/s) ?? "";
+      const m = /^(\d+)\s+luiers?,\s*€\s*([\d.,]+)\s+bij\s+(.+)$/.exec(line);
+      return {
+        source: "Luieraanbieding.nl",
+        shop: m ? m[3] : null,
+        product: pick(card, /<h3[^>]*>(.*?)<\/h3>/s),
+        package: m ? `${m[1]} luiers` : null,
+        price: m ? euros(m[2]) : null,
+        price_per_diaper: euros(pick(card, /tabular-nums leading-none">([^<]*)</)),
+        // Its links through /uit/ are closed by robots.txt: its own page instead.
+        url: LA + (/href="(\/aanbieding\/[^"]+)"/.exec(card)?.[1] ?? ""),
+      };
+    }).filter((o) => o.price > 0 && o.shop && (kind !== "pants" || /broek|pants/i.test(o.product)));
+  }, { cacheMs: 60 * 60_000, gapMs: 2_000 });
 }
