@@ -1,6 +1,7 @@
 // Airbnb: search stays and read the details of a listing. Both tools only
 // read; nothing can be booked.
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const TOOLS = ["airbnb_search", "airbnb_listing_details"];
 
@@ -15,7 +16,8 @@ export default {
   title: "Airbnb",
   uid: 2013,
   modes: () => ["read"],
-  command: (folder) => ({ command: process.execPath, args: [path.join(folder, "server/dist/index.mjs")] }),
+  // Runs inside its worker and shares its MCP SDK (core/inprocess.mjs).
+  entry: (folder) => ({ entry: pathToFileURL(path.join(folder, "server/dist/index.mjs")).href }),
   env: (options) => ({ IGNORE_ROBOTS_TXT: ignoreRobots(options) ? "true" : "false" }),
   secrets: () => [],
   classify: (tool) => (TOOLS.includes(tool.name) && tool.annotations?.readOnlyHint === true

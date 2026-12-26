@@ -285,7 +285,9 @@ try {
     const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2100)))`));
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
-      assert.ok(own.length >= (["front", "bridge", "autoparts", "tyres", "deals"].includes(name) ? 1 : 2), `${name} runs as its own user`);
+      // One process where the MCP runs inside its worker (local, or a Node source in-process).
+      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb"];
+      assert.ok(own.length >= (single.includes(name) ? 1 : 2), `${name} runs as its own user`);
       for (const p of own) {
         assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);
         // Read as that user: in a container not even root may do this.

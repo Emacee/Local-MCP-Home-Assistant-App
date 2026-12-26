@@ -1,6 +1,7 @@
 // IKEA: products, prices and live stock per store. Every tool of the source
 // only reads; it can't order anything.
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const TOOLS = [
   "list_stores", "find_nearby_stores", "search_products", "get_product_details",
@@ -23,7 +24,8 @@ export default {
   title: "IKEA",
   uid: 2012,
   modes: () => ["read"],
-  command: (folder) => ({ command: process.execPath, args: [path.join(folder, "server/dist/index.mjs")] }),
+  // Runs inside its worker and shares its MCP SDK (core/inprocess.mjs).
+  entry: (folder) => ({ entry: pathToFileURL(path.join(folder, "server/dist/index.mjs")).href }),
   env: () => ({}),
   secrets: () => [],
   classify: (tool) => (TOOLS.includes(tool.name) && tool.annotations?.readOnlyHint === true
