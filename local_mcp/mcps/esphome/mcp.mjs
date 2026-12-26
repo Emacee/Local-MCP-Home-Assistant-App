@@ -27,6 +27,8 @@ export default {
   homeAssistant: (options) => `mcp/${encodeURIComponent(options.llm_api_id || "mcp-5c53de3b_esphome")}`,
   command: (folder) => ({ command: process.execPath, args: [path.join(folder, "server.mjs")] }),
   env: (_options, _home, bridge) => ({ BRIDGE_SOCKET: bridge }),
+  // The tools come from Home Assistant and change with ESPHome itself.
+  liveTools: true,
   secrets: () => [],
   classify(tool, options) {
     const group = groupOf.get(tool.name);

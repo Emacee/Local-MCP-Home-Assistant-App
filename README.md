@@ -32,6 +32,10 @@ Passwords, cookies and API keys are only entered in Home Assistant. None belong 
 - Only ESPHome needs Home Assistant itself. It gets no token: a separate process holds it and can call nothing but the ESPHome tools.
 - Requests are stateless: nothing is remembered between requests or clients.
 
+## Memory
+
+An MCP that isn't used for `idle_minutes` stops completely and starts again at the next request. Clients can still connect and see its tools: the list is kept from its last run. See [sleep.mjs](local_mcp/core/sleep.mjs).
+
 [scripts/smoke.mjs](scripts/smoke.mjs) tests all of this on the built image, for every change.
 
 They do share one container, so this is weaker than a separate app per MCP against a flaw in the Linux kernel itself.

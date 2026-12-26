@@ -1,6 +1,10 @@
 // Small helpers shared by the three kinds of process (main, front, worker).
 import { timingSafeEqual } from "node:crypto";
 
+// For every Node process here, also of an MCP. The default keeps up to 48 MB of short-lived
+// data around for speed that these small servers don't need.
+export const NODE_OPTIONS = "--max-semi-space-size=1";
+
 const LEVELS = { debug: 0, info: 1, warning: 2, error: 3 };
 
 /** JSON lines on stderr. `redact` removes secrets from everything written. */

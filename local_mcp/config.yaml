@@ -1,5 +1,5 @@
 name: "Local MCP"
-version: "0.6.0"
+version: "0.7.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
@@ -34,6 +34,7 @@ options:
   public_url: ""
   access_token: ""
   log_level: "info"
+  idle_minutes: 10
   nlgov:
     enabled: true
     knmi_api_key: ""
@@ -88,6 +89,7 @@ schema:
   public_url: str?
   access_token: password?
   log_level: list(debug|info|warning|error)
+  idle_minutes: int(0,1440)
   nlgov:
     enabled: bool
     knmi_api_key: password?

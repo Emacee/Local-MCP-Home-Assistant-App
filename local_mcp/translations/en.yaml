@@ -7,6 +7,9 @@ configuration:
     description: "Entered once per connection on the sign-in page. Empty = generated. Changing it revokes every connection."
   log_level:
     name: "Log level"
+  idle_minutes:
+    name: "Sleep after (minutes)"
+    description: "An MCP that isn't used stops and frees its memory; it starts again by itself. 0 = always running."
   nlgov:
     name: "NL-Gov"
     description: "Dutch government open data. Works without keys; a key adds tools."

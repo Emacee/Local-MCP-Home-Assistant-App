@@ -16,7 +16,7 @@ import { createLog, createRedact, parseSource, readStdinJson, toolTitle } from "
 
 const id = process.argv[2];
 const mcp = await loadMcp(id);
-const { options, socket, home, logLevel, bridge } = await readStdinJson();
+const { options, socket, home, logLevel, bridge, onDemand } = await readStdinJson();
 const redact = createRedact(mcp.secrets(options));
 const log = createLog(id, logLevel, redact);
 
@@ -33,57 +33,104 @@ const icons = fs.existsSync(iconFile)
 let allowed = new Map();
 let withheld = [];
 
-async function loadTools(client) {
-  const next = new Map();
-  const no = [];
+// What the MCP server says about itself: { version, instructions, capabilities,
+// tools, lists }. Kept in a file, so that a client can connect and see the
+// tools while the server sleeps. main removes the file at every start.
+let about = null;
+const catalogFile = path.join(home, "catalog.json");
+const useCatalog = onDemand && !mcp.liveTools && !mcp.local;
+const LISTS = {
+  "prompts/list": ["prompts", T.ListPromptsResultSchema],
+  "resources/list": ["resources", T.ListResourcesResultSchema],
+  "resources/templates/list": ["resources", T.ListResourceTemplatesResultSchema],
+};
+
+async function learn(client) {
+  const tools = [];
   let cursor;
   do {
     const page = await client.request({ method: "tools/list", params: cursor ? { cursor } : {} }, T.ListToolsResultSchema);
-    for (const tool of page.tools) {
-      const { mode, reason } = mcp.classify(tool, options);
-      if (!MODES.includes(mode)) {
-        no.push({ tool: tool.name, reason: reason ?? "nog niet beoordeeld door deze app" });
-        continue;
-      }
-      // The clients (Claude, Hermes) use these hints to group and gate tools,
-      // so they always follow our own classification.
-      const annotations = mode === "read"
-        ? { ...tool.annotations, readOnlyHint: true, destructiveHint: false }
-        : { ...tool.annotations, readOnlyHint: false, destructiveHint: tool.annotations?.destructiveHint ?? true };
-      const title = toolTitle(mcp, tool);
-      next.set(tool.name, { mode, tool: { ...tool, title, annotations: { ...annotations, title } } });
-    }
+    tools.push(...page.tools);
     cursor = page.nextCursor;
   } while (cursor);
+  const capabilities = client.getServerCapabilities() ?? {};
+  const lists = {};
+  if (useCatalog) {
+    for (const [method, [capability, schema]] of Object.entries(LISTS)) {
+      if (!capabilities[capability]) continue;
+      const list = await client.request({ method, params: {} }, schema).catch(() => null);
+      if (list && !list.nextCursor) lists[method] = list; // otherwise ask the server itself
+    }
+  }
+  about = { version: client.getServerVersion()?.version, instructions: client.getInstructions(), capabilities, tools, lists };
+  judgeTools();
+  log("info", "The MCP server is running", {
+    version: about.version,
+    read: [...allowed.values()].filter((t) => t.mode === "read").length,
+    write: [...allowed.values()].filter((t) => t.mode === "write").length,
+    withheld: withheld.length,
+  });
+  if (!useCatalog) return;
+  try {
+    fs.writeFileSync(`${catalogFile}.new`, JSON.stringify(about), { mode: 0o600 });
+    fs.renameSync(`${catalogFile}.new`, catalogFile);
+  } catch (err) {
+    log("warning", "Could not save the list of tools", { err: String(err) });
+  }
+}
+
+function judgeTools() {
+  const next = new Map();
+  const no = [];
+  for (const tool of about.tools) {
+    const { mode, reason } = mcp.classify(tool, options);
+    if (!MODES.includes(mode)) {
+      no.push({ tool: tool.name, reason: reason ?? "nog niet beoordeeld door deze app" });
+      continue;
+    }
+    // The clients (Claude, Hermes) use these hints to group and gate tools,
+    // so they always follow our own classification.
+    const annotations = mode === "read"
+      ? { ...tool.annotations, readOnlyHint: true, destructiveHint: false }
+      : { ...tool.annotations, readOnlyHint: false, destructiveHint: tool.annotations?.destructiveHint ?? true };
+    const title = toolTitle(mcp, tool);
+    next.set(tool.name, { mode, tool: { ...tool, title, annotations: { ...annotations, title } } });
+  }
   allowed = next;
   withheld = no;
-  log("info", "The MCP server is running", {
-    version: client.getServerVersion()?.version,
-    read: [...next.values()].filter((t) => t.mode === "read").length,
-    write: [...next.values()].filter((t) => t.mode === "write").length,
-    withheld: no.length,
-  });
+}
+
+if (useCatalog && fs.existsSync(catalogFile)) {
+  try {
+    about = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
+    judgeTools();
+  } catch (err) {
+    about = null;
+    log("warning", "Could not read the list of tools", { err: String(err) });
+  }
 }
 
 // Loaded only when used, to keep the other kind of worker small.
 const upstream = mcp.local
-  ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: loadTools })
-  : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: loadTools });
+  ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn })
+  : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
+/** Starts the server only when nothing is known about it yet. */
+const known = async () => { if (!about || !useCatalog) await upstream.connect(); };
 
 /* ---------------- MCP endpoint ---------------- */
 
 const LABEL = { read: "lezen", write: "schrijven" };
 
 async function createSession(mode) {
-  const client = await upstream.connect();
-  const caps = client.getServerCapabilities() ?? {};
+  await known();
+  const caps = about.capabilities;
   // Prompts and resources only describe or read, so they belong to "read".
   const extras = mode === "read" ? { ...(caps.prompts && { prompts: {} }), ...(caps.resources && { resources: {} }) } : {};
   const server = new Server(
-    { name: `${id}-${mode}`, title: `${mcp.title} – ${LABEL[mode]}`, version: client.getServerVersion()?.version ?? "0", icons },
+    { name: `${id}-${mode}`, title: `${mcp.title} – ${LABEL[mode]}`, version: about.version ?? "0", icons },
     {
       capabilities: { tools: {}, ...extras },
-      instructions: `${client.getInstructions() ?? ""}\n\nThis connection offers only the ${mode} tools of ${mcp.title}. A tool named above that is not in the tool list is switched off by the owner.`.trim(),
+      instructions: `${about.instructions ?? ""}\n\nThis connection offers only the ${mode} tools of ${mcp.title}. A tool named above that is not in the tool list is switched off by the owner.`.trim(),
     },
   );
   server.setRequestHandler(T.ListToolsRequestSchema, () => ({
@@ -104,7 +151,7 @@ async function createSession(mode) {
     }
     return upstream.request({ method: "tools/call", params: { name, arguments: prepared } }, T.CallToolResultSchema, { signal: extra.signal });
   });
-  const forward = (request, result) => server.setRequestHandler(request, (req, extra) =>
+  const forward = (request, result) => server.setRequestHandler(request, (req, extra) => (!req.params?.cursor && about.lists[req.method]) ||
     upstream.request({ method: req.method, params: req.params ?? {} }, result, { signal: extra.signal }));
   if (extras.prompts) {
     forward(T.ListPromptsRequestSchema, T.ListPromptsResultSchema);
@@ -158,7 +205,7 @@ app.get("/internal/status", async (_req, res) => {
   let account = [];
   let error = "";
   try {
-    await upstream.connect();
+    await known();
     account = await (mcp.status?.(context) ?? []);
   } catch (err) {
     error = redact(err?.message ?? err);
@@ -169,6 +216,10 @@ app.get("/internal/status", async (_req, res) => {
     tools: { read: names("read"), write: names("write") },
     actions: Object.entries(mcp.actions ?? {}).map(([name, a]) => ({ name, label: a.label, input: a.input ?? null })),
   });
+});
+app.post("/internal/start", async (_req, res) => {
+  const ok = await upstream.connect().then(() => true, () => false); // logged there
+  res.json({ ok });
 });
 app.post("/internal/action/:name", json, async (req, res) => {
   const action = Object.hasOwn(mcp.actions ?? {}, req.params.name) ? mcp.actions[req.params.name] : null;
@@ -195,7 +246,7 @@ const listener = app.listen(socket, (err) => {
   }
   fs.chmodSync(socket, 0o660); // group = front, from the folder's setgid bit
 });
-upstream.connect().catch(() => undefined);
+if (!onDemand) upstream.connect().catch(() => undefined);
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, async () => {

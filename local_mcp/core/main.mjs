@@ -7,6 +7,9 @@
 //   ├── ...
 //   └── bridge           own user; Supervisor token, one fixed path (ESPHome)
 //
+// An MCP only runs while it is used (see sleep.mjs): the front asks for a start
+// or a stop by name, over a channel that carries nothing else.
+//
 // Each process gets its settings over stdin, not through its environment. Only
 // the bridge gets the Supervisor token. Each MCP has a private folder in /data and a
 // socket that only the front may open, so one MCP can reach neither the files
@@ -17,7 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadMcp, MCP_IDS } from "./registry.mjs";
-import { createLog } from "./util.mjs";
+import { createLog, NODE_OPTIONS } from "./util.mjs";
 
 const CORE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.DATA_DIR ?? "/data";
@@ -25,7 +28,7 @@ const RUN = process.env.RUN_DIR ?? "/run/local-mcp";
 const OPTIONS_FILE = path.join(DATA, "options.json");
 // These processes mostly wait, so a small buffer for new objects will do. The
 // default lets each of them grow by tens of megabytes.
-const NODE_ARGS = ["--max-semi-space-size=1"];
+const NODE_ARGS = [NODE_OPTIONS];
 const FRONT_UID = 2000;
 const BRIDGE_UID = 2100;
 const SUPERVISOR = process.env.SUPERVISOR_API ?? "http://supervisor";
@@ -42,6 +45,8 @@ for (const dir of ["/run/s6/container_environment", "/var/run/s6/container_envir
 }
 
 const options = JSON.parse(fs.readFileSync(OPTIONS_FILE, "utf8"));
+// How long an MCP stays running after its last request; 0 = always running.
+const IDLE_MS = process.env.IDLE_SECONDS ? Number(process.env.IDLE_SECONDS) * 1000 : Number(options.idle_minutes ?? 10) * 60_000;
 const logLevel = options.log_level ?? "info";
 const log = createLog("main", logLevel);
 
@@ -78,15 +83,45 @@ async function ensureAccessToken() {
 /* ---------------- processes ---------------- */
 
 const children = new Map();
+// MCPs that sleep: id → { parts: [[name, spec]], wanted, ending }
+const sleepers = new Map();
 let stopping = false;
 
-function start(name, { uid, script, args = [], input, home, heapMb }) {
+const partsLeft = (group) => group.parts.some(([name]) => children.has(name));
+function wake(id) {
+  const group = sleepers.get(id);
+  if (!group || stopping) return;
+  group.wanted = true;
+  if (group.ending) return; // starts again when the old processes are gone
+  for (const [name, spec] of group.parts) if (!children.has(name)) start(name, spec);
+}
+function sleep(id) {
+  const group = sleepers.get(id);
+  if (!group || stopping) return;
+  group.wanted = false;
+  if (group.ending) return;
+  group.ending = true;
+  const running = group.parts.map(([name]) => children.get(name)).filter(Boolean);
+  for (const child of running) child.kill("SIGTERM");
+  setTimeout(() => { for (const child of running) child.kill("SIGKILL"); }, 6_000).unref();
+  ended(id);
+}
+function ended(id) {
+  const group = sleepers.get(id);
+  if (!group.ending || partsLeft(group)) return;
+  group.ending = false;
+  if (group.wanted) wake(id);
+  else if (children.get("front")?.connected) children.get("front").send({ ended: id });
+}
+
+function start(name, spec) {
+  const { uid, script, args = [], input, home, heapMb, sleeper } = spec;
   const startedAt = Date.now();
   const child = spawn(process.execPath, [...NODE_ARGS, ...(heapMb ? [`--max-old-space-size=${heapMb}`] : []), path.join(CORE, script), ...args], {
     uid,
     gid: uid,
     cwd: home,
-    stdio: ["pipe", "inherit", "inherit"],
+    stdio: ["pipe", "inherit", "inherit", ...(name === "front" ? ["ipc"] : [])],
     // A fixed list. In particular no SUPERVISOR_TOKEN.
     env: {
       PATH: process.env.PATH, HOME: home, TMPDIR: path.join(home, "tmp"), NODE_ENV: "production",
@@ -97,12 +132,24 @@ function start(name, { uid, script, args = [], input, home, heapMb }) {
   child.stdin.on("error", () => undefined);
   child.stdin.end(JSON.stringify(input));
   child.on("error", (err) => log("error", "Could not start a process", { process: name, err: String(err) }));
+  if (name === "front") {
+    child.on("message", (message) => {
+      if (typeof message?.wake === "string") wake(message.wake);
+      if (typeof message?.sleep === "string") sleep(message.sleep);
+    });
+  }
   child.on("exit", (code, signal) => {
     children.delete(name);
     if (stopping) return;
+    if (sleepers.get(sleeper)?.ending) return ended(sleeper);
+    // A new front knows of no MCP that is awake.
+    if (name === "front") for (const id of sleepers.keys()) sleep(id);
     const wait = Date.now() - startedAt > 60_000 ? 1_000 : 10_000;
     log("warning", "A process stopped; starting it again", { process: name, code, signal, in_ms: wait });
-    setTimeout(() => stopping || start(name, { uid, script, args, input, home, heapMb }), wait);
+    setTimeout(() => {
+      if (stopping || children.has(name) || (sleeper && !sleepers.get(sleeper).wanted)) return;
+      start(name, spec);
+    }, wait);
   });
 }
 
@@ -135,16 +182,26 @@ for (const id of MCP_IDS) {
   const mcp = await loadMcp(id);
   const socket = socketDir(id, mcp.uid, FRONT_UID);
   const home = privateDir(path.join(DATA, id), mcp.uid);
+  const onDemand = IDLE_MS > 0 && !mcp.keepRunning?.(own);
+  // What the MCP offers may differ with other settings or another version.
+  fs.rmSync(path.join(home, "catalog.json"), { recursive: true, force: true });
+  const parts = [];
   let bridge;
   if (mcp.homeAssistant) {
     bridge = socketDir("bridge", BRIDGE_UID, mcp.uid);
-    start("bridge", {
+    parts.push(["bridge", {
       uid: BRIDGE_UID, script: "bridge.mjs", home: privateDir(path.join(RUN, "bridge-home"), BRIDGE_UID),
       input: { socket: bridge, url: `${SUPERVISOR}/core/api/${mcp.homeAssistant(own)}`, token: process.env.SUPERVISOR_TOKEN, logLevel },
-    });
+    }]);
   }
-  start(id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, heapMb: mcp.heapMb, input: { options: own, socket, home, logLevel, bridge } });
-  enabled.push({ id, title: mcp.title, modes: mcp.modes(own), socket });
+  parts.push([id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, heapMb: mcp.heapMb, input: { options: own, socket, home, logLevel, bridge, onDemand } }]);
+  if (onDemand) {
+    for (const [, spec] of parts) spec.sleeper = id;
+    sleepers.set(id, { parts, wanted: false, ending: false });
+  } else {
+    for (const [name, spec] of parts) start(name, spec);
+  }
+  enabled.push({ id, title: mcp.title, modes: mcp.modes(own), socket, onDemand });
 }
 if (!enabled.length) log("warning", "No MCP is switched on; do that in the Configuration tab");
 
@@ -153,7 +210,7 @@ start("front", {
   script: "front.mjs",
   home: privateDir(path.join(DATA, "front"), FRONT_UID),
   input: {
-    accessToken, logLevel, mcps: enabled, port: PORT, ingressPort: INGRESS_PORT,
+    accessToken, logLevel, mcps: enabled, idleMs: IDLE_MS, port: PORT, ingressPort: INGRESS_PORT,
     publicUrl: String(options.public_url ?? "").trim(),
     version: process.env.APP_VERSION ?? "",
   },

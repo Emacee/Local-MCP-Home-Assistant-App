@@ -7,10 +7,11 @@ import path from "node:path";
 import fs from "node:fs";
 import express from "express";
 import { createOAuth } from "./oauth.mjs";
-import { statusApp } from "./page.mjs";
+import { ask, statusApp } from "./page.mjs";
+import { createSleep } from "./sleep.mjs";
 import { createLog, createRedact, readStdinJson } from "./util.mjs";
 
-const { accessToken, logLevel, mcps, port, ingressPort, publicUrl, version } = await readStdinJson();
+const { accessToken, logLevel, mcps, idleMs, port, ingressPort, publicUrl, version } = await readStdinJson();
 const log = createLog("front", logLevel, createRedact([accessToken]));
 const MAX_BODY = 4 * 1024 * 1024;
 
@@ -41,7 +42,31 @@ const answers = (socketPath) => new Promise((resolve) => {
 });
 async function waitForSocket(socketPath, res) {
   const until = Date.now() + START_WAIT_MS;
-  while (!res.destroyed && Date.now() < until && !(await answers(socketPath))) await new Promise((r) => setTimeout(r, 250));
+  while (!res.destroyed && Date.now() < until && !(await answers(socketPath))) await new Promise((r) => setTimeout(r, 50));
+}
+
+const sleep = createSleep({ mcps, idleMs, log, send: (message) => { if (process.connected) process.send(message); } });
+process.on("message", (message) => { if (message?.ended) sleep.ended(message.ended); });
+
+/** Asks an MCP something for the status page; wakes it when needed. */
+async function askAwake(mcp, method, path, body, lingerMs) {
+  const { ready, release } = sleep.hold(mcp.id, lingerMs);
+  try {
+    await ready;
+    await waitForSocket(mcp.socket, {});
+    return await ask(mcp, method, path, body);
+  } finally {
+    release();
+  }
+}
+
+// Every MCP runs once after a start, so that its list of tools is known and a
+// problem shows in the log. One at a time: together they need the most memory.
+async function introduce() {
+  for (const mcp of mcps.filter((m) => m.onDemand)) {
+    await askAwake(mcp, "POST", "/internal/start", {}, 0).catch((err) => log("warning", "An MCP does not answer", { mcp: mcp.id, err: String(err) }));
+  }
+  if (mcps.some((m) => m.onDemand)) log("info", "Every MCP is known; they start when they are used");
 }
 
 const app = express();
@@ -65,6 +90,9 @@ app.all("/:id/:mode/mcp", async (req, res) => {
   }
   if (Number(req.headers["content-length"] ?? 0) > MAX_BODY) return res.status(413).json({ error: "too_large" });
 
+  const { ready, release } = sleep.hold(ep.id);
+  res.once("close", release);
+  await ready;
   await waitForSocket(ep.socket, res);
   if (res.destroyed) return;
 
@@ -104,6 +132,7 @@ const listening = (what) => (err) => {
 };
 const servers = [
   app.listen(port, listening(`MCP on port ${port}`)),
-  statusApp({ mcps, oauth, origin: publicOrigin, port, version, log }).listen(ingressPort, listening("Status page")),
+  statusApp({ mcps, ask: askAwake, oauth, origin: publicOrigin, port, version, log }).listen(ingressPort, listening("Status page")),
 ];
+introduce();
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => { for (const s of servers) s.close(); setTimeout(() => process.exit(0), 200); });
