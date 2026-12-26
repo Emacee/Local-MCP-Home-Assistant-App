@@ -21,38 +21,44 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 
 ## Install
 
-1. Home Assistant → **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/Emacee/Local-MCP-Home-Assistant-App`.
-2. Install **Local MCP**, fill in the **Configuration** tab and start it.
-3. Follow [DOCS.md](local_mcp/DOCS.md) to connect a client.
+1. In Home Assistant, open **Settings → Apps → App store → ⋮ → Repositories** and add `https://github.com/Emacee/Local-MCP-Home-Assistant-App`.
+2. Install **Local MCP**, switch on the MCPs you want in the **Configuration** tab, and start the app.
+3. Connect a client as described in [DOCS.md](local_mcp/DOCS.md). It includes a complete example of a public address with Cloudflare Zero Trust.
 
-Passwords, cookies and API keys are only entered in Home Assistant. None belong in this repository.
+Passwords, cookies and API keys are entered in Home Assistant only. They never go into this repository, an issue or a pull request.
 
-## How the MCPs stay apart
+## How the MCPs are kept apart
 
-- Every MCP runs as its own Linux user with its own private folder. It gets only its own settings.
-- The process with the network port knows no credentials. It passes a request on to one MCP over a socket that the other MCPs can't open.
-- A sign-in is valid for one address, such as `picnic/read`, and useless on every other.
-- Only ESPHome needs Home Assistant itself. It gets no token: a separate process holds it and can call nothing but the ESPHome tools.
-- Requests are stateless: nothing is remembered between requests or clients.
+- Every MCP runs as its own Linux user with its own private folder, and gets only its own settings.
+- The process that listens on the network holds no credentials. It passes each request to one MCP over a socket that the other MCPs can't open.
+- A sign-in is valid for one address, such as `picnic/read`, and is useless on every other address.
+- Only ESPHome talks to Home Assistant itself. It gets no token: a separate process holds the token and can call nothing but the ESPHome tools.
+- Requests are stateless: nothing is kept between requests or clients.
 
-## Memory
+All MCPs share one container. That is weaker than a separate app per MCP against a flaw in the Linux kernel itself.
 
-An MCP that isn't used for `idle_minutes` stops completely and starts again at the next request. Clients can still connect and see its tools: the list is kept from its last run. See [sleep.mjs](local_mcp/core/sleep.mjs).
+[scripts/smoke.mjs](scripts/smoke.mjs) checks all of this on the built image for every change.
 
-[scripts/smoke.mjs](scripts/smoke.mjs) tests all of this on the built image, for every change.
+## Memory use
 
-They do share one container, so this is weaker than a separate app per MCP against a flaw in the Linux kernel itself.
+An MCP that isn't used for `idle_minutes` stops completely and starts again at the next request, which takes a few seconds. Clients can still connect and see its tools in the meantime, because the tool list of its last run is kept. See [sleep.mjs](local_mcp/core/sleep.mjs).
 
-## Updates of the sources
+## Updates of the included sources
 
-Every Monday a [workflow](.github/workflows/check-sources.yml) compares each `source.yaml` with its source. Something new is built, tested and proposed in a pull request. Home Assistant offers the update after you merge it. A new tool stays hidden until it is added to the `mcp.mjs` of that MCP; NL-Gov is the exception, where tools the source marks as read-only appear by themselves.
+Each MCP that comes from another project is built from the exact commit in its `source.yaml`. Every Monday a [workflow](.github/workflows/check-sources.yml) checks those projects for changes. When one has changed, the workflow builds and tests the new version and opens a pull request. Once that pull request is reviewed and merged, Home Assistant offers the new version of the app as an update.
+
+A tool that a source adds stays hidden until it is listed in that MCP's `mcp.mjs`, so an update never adds tools unseen. NL-Gov is the exception: its new tools appear by themselves when the source marks them as read-only.
 
 ## Adding an MCP
 
-1. Make `local_mcp/mcps/<id>/` with `source.yaml`, `build.sh`, `mcp.mjs`, `README.md` and `upstream/` (licence).
-2. Add the id to `core/registry.mjs`, a build stage and a user with a new number to the `Dockerfile`, and options to `config.yaml` and `translations/`.
-   An MCP you write yourself needs no `build.sh`, `upstream/` or build stage: set `included: false` in `source.yaml` and give `mcp.mjs` a `local` module, as in [autoparts](local_mcp/mcps/autoparts/). It then runs inside its worker, which takes less memory.
-   When the source needs an argument filled in before a call, such as the default country of [IKEA](local_mcp/mcps/ikea/), give `mcp.mjs` a `prepare(name, args, options)` that returns the arguments to send.
-3. Extend `scripts/smoke.mjs`, raise the version and add a changelog entry.
+Contributions are welcome. An MCP is a folder under `local_mcp/mcps/<id>/`:
+
+1. **An MCP from another project:** add `source.yaml` (project, commit, licence), `build.sh`, `mcp.mjs`, `README.md`, and `upstream/` with the project's licence. Add a build stage to the `Dockerfile` and the project to [NOTICE](NOTICE).
+   **An MCP written for this app:** set `included: false` in `source.yaml` and give `mcp.mjs` a `local` module, as in [autoparts](local_mcp/mcps/autoparts/). It then runs inside its worker without a process of its own, which takes less memory.
+2. Add the id to `core/registry.mjs`, a user with a new number to the user list in the `Dockerfile`, and the options to `config.yaml` and `translations/`.
+3. When the source needs an argument filled in before a call, such as the default country of [IKEA](local_mcp/mcps/ikea/), give `mcp.mjs` a `prepare(name, args, options)` that returns the arguments to send.
+4. Extend `scripts/smoke.mjs`, raise the version in `config.yaml` and add an entry to the [changelog](local_mcp/CHANGELOG.md).
+
+## Licence
 
 The app's own code is MIT; see [NOTICE](NOTICE) for the projects it includes.
