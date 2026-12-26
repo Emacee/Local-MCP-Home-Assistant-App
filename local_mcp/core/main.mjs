@@ -179,7 +179,7 @@ for (const id of MCP_IDS) {
   const mcp = await loadMcp(id);
   const socket = socketDir(id, mcp.uid, FRONT_UID);
   const home = privateDir(path.join(DATA, id), mcp.uid);
-  const onDemand = IDLE_MS > 0 && !mcp.keepRunning;
+  const onDemand = IDLE_MS > 0 && !mcp.keepRunning?.(own);
   // What the MCP offers may differ with other settings or another version.
   fs.rmSync(path.join(home, "catalog.json"), { recursive: true, force: true });
   const parts = [];

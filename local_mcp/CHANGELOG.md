@@ -3,7 +3,7 @@
 ## 0.6.0
 
 - An MCP that isn't used for 10 minutes now stops and frees its memory. The next request starts it again, which takes a few seconds. Clients keep seeing all tools. Set `idle_minutes` to change the time; `0` keeps everything running, as before.
-- Picnic never sleeps, so that it doesn't have to log in again for this.
+- Picnic keeps running once you are logged in, so that it never has to log in again for this.
 - The app's own processes and the MCPs that run on Node use 10 to 25 MB less each.
 - After a start of the app the MCPs start one after the other instead of all at once.
 

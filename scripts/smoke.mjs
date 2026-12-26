@@ -17,7 +17,7 @@ import { TOOLS as PRICEWATCH } from "../local_mcp/mcps/pricewatch/mcp.mjs";
 import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
 import { TOOLS as AUTOSCOUT24 } from "../local_mcp/mcps/autoscout24/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
-import { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
+import picnicMcp, { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
 
 const require = createRequire(new URL("../local_mcp/core/package.json", import.meta.url));
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
@@ -342,19 +342,19 @@ try {
   startApp({ ...OPTIONS, log_level: "info" }, undefined, "3");
   await ready();
   const running = (uid) => JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).filter(p=>{try{return fs.statSync("/proc/"+p).uid===${uid}&&fs.readFileSync("/proc/"+p+"/cmdline","utf8")}catch{return false}})))`)).length;
-  const SLEEPERS = Object.entries(UID).filter(([name]) => name !== "front" && name !== "picnic");
+  const SLEEPERS = Object.entries(UID).filter(([name]) => name !== "front");
   const awake = () => SLEEPERS.filter(([, uid]) => running(uid)).map(([name]) => name);
   const until = async (what, test, seconds = 60) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(250)) if (await test()) return;
     throw new Error(`${what}; awake: ${awake()}`);
   };
   const again = {};
-  await check("after a start every MCP but Picnic is tried once and then sleeps, without leftover processes", async () => {
+  await check("after a start every MCP is tried once and then sleeps, without leftover processes", async () => {
     await until("not every MCP was tried", () => app.logs().includes("Every MCP is known"));
     await until("they don't sleep", () => awake().length === 0, 15);
     const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(await r.text()))`);
-    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 6, "all but ESPHome, which is asked for its state, and Picnic, which never sleeps");
-    assert.ok(running(UID.picnic) >= 2, "Picnic never sleeps");
+    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 6, "all but ESPHome and Picnic, which are asked for their state");
+    assert.ok(picnicMcp.keepRunning({ email: "a", password: "b" }) && !picnicMcp.keepRunning({ email: "", password: "" }), "a Picnic login stays");
   });
   await check("a client sees the same tools while the MCP server itself keeps sleeping", async () => {
     await until("they don't sleep after a look at the page", () => awake().length === 0, 45);
@@ -365,7 +365,7 @@ try {
       if (client.getServerCapabilities().prompts) assert.ok((await client.listPrompts()).prompts);
       await client.close();
       const [id] = address.split("/");
-      if (id !== "esphome" && id !== "picnic") assert.equal(running(UID[id]), 1, `${id}: only the small process runs`);
+      if (id !== "esphome") assert.equal(running(UID[id]), 1, `${id}: only the small process runs`);
     }
   });
   await check("a call wakes the MCP; requests around falling asleep never fail", async () => {
@@ -385,7 +385,6 @@ try {
         .then(() => sleep(wait))], [Promise.resolve()]),
     ]);
     await until("they don't sleep again", () => awake().length === 0, 15);
-    assert.ok(running(UID.picnic) >= 2, "Picnic never sleeps");
   });
 } finally {
   if (failed) console.log(app.logs().split("\n").slice(-60).join("\n"));
