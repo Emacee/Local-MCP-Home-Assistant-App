@@ -52,6 +52,7 @@ Every Monday a [workflow](.github/workflows/check-sources.yml) compares each `so
 1. Make `local_mcp/mcps/<id>/` with `source.yaml`, `build.sh`, `mcp.mjs`, `README.md` and `upstream/` (licence).
 2. Add the id to `core/registry.mjs`, a build stage and a user with a new number to the `Dockerfile`, and options to `config.yaml` and `translations/`.
    An MCP you write yourself needs no `build.sh`, `upstream/` or build stage: set `included: false` in `source.yaml` and give `mcp.mjs` a `local` module, as in [autoparts](local_mcp/mcps/autoparts/). It then runs inside its worker, which takes less memory.
+   When the source needs an argument filled in before a call, such as the default country of [IKEA](local_mcp/mcps/ikea/), give `mcp.mjs` a `prepare(name, args, options)` that returns the arguments to send.
 3. Extend `scripts/smoke.mjs`, raise the version and add a changelog entry.
 
 The app's own code is MIT; see [NOTICE](NOTICE) for the projects it includes.
