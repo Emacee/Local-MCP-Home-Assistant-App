@@ -17,7 +17,7 @@ import { TOOLS as PRICEWATCH } from "../local_mcp/mcps/pricewatch/mcp.mjs";
 import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
 import { TOOLS as AUTOSCOUT24 } from "../local_mcp/mcps/autoscout24/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
-import { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
+import picnicMcp, { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
 
 const require = createRequire(new URL("../local_mcp/core/package.json", import.meta.url));
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
@@ -35,7 +35,7 @@ const SECRET = {
   knmi: "knmisecretkey0123456789", cookie: "mpcookiesecret0123456789", password: "picnicsecret0123456789",
 };
 const OPTIONS = {
-  public_url: "https://local-mcp.example.com", access_token: SECRET.token, log_level: "debug",
+  public_url: "https://local-mcp.example.com", access_token: SECRET.token, log_level: "debug", idle_minutes: 0,
   nlgov: { enabled: true, knmi_api_key: SECRET.knmi, ned_api_key: "https://not-a-key.example.com" },
   marktplaats: { enabled: true, marktplaats_cookie: `Cookie: MpSession=${SECRET.cookie}; x=%22"$y"`, allow_account_read: true, allow_favorites: true, allow_bids: false, min_interval_ms: 200 },
   // No e-mail address: then Picnic is never contacted.
@@ -67,9 +67,11 @@ const fake = spawn("node", ["-e", `
     });
   }).listen(${fakePort}, "0.0.0.0");`], { stdio: "inherit" });
 
+process.on("exit", () => fake.kill());
+
 let port = 18110;
 let app;
-function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-mcp-"))) {
+function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-mcp-")), idleSeconds = "") {
   fs.chmodSync(data, 0o755);
   fs.writeFileSync(path.join(data, "options.json"), JSON.stringify(options), { mode: 0o644 });
   port += 2;
@@ -77,7 +79,7 @@ function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-m
     const runDir = fs.mkdtempSync("/run/lmcp-");
     const log = fs.openSync(path.join(data, "..", `${path.basename(data)}.log`), "a");
     const child = spawn("node", [path.join(target, "core/main.mjs")], {
-      env: { PATH: process.env.PATH, DATA_DIR: data, RUN_DIR: runDir, PORT: String(port), INGRESS_PORT: String(port + 1), SUPERVISOR_TOKEN: SECRET.supervisor, SUPERVISOR_API: `http://127.0.0.1:${fakePort}` },
+      env: { PATH: process.env.PATH, DATA_DIR: data, RUN_DIR: runDir, PORT: String(port), INGRESS_PORT: String(port + 1), SUPERVISOR_TOKEN: SECRET.supervisor, SUPERVISOR_API: `http://127.0.0.1:${fakePort}`, IDLE_SECONDS: idleSeconds },
       stdio: ["ignore", log, log],
     });
     const closed = new Promise((r) => child.on("exit", r));
@@ -90,7 +92,7 @@ function startApp(options, data = fs.mkdtempSync(path.join(os.tmpdir(), "local-m
     };
   } else {
     const name = `local-mcp-smoke-${process.pid}-${port}`;
-    run("docker", ["run", "-d", "--name", name, "-e", `SUPERVISOR_TOKEN=${SECRET.supervisor}`, "--add-host", "host.docker.internal:host-gateway", "-e", `SUPERVISOR_API=http://host.docker.internal:${fakePort}`, "-v", `${data}:/data`, "-p", `127.0.0.1:${port}:8110`, target]);
+    run("docker", ["run", "-d", "--name", name, "-e", `SUPERVISOR_TOKEN=${SECRET.supervisor}`, "--add-host", "host.docker.internal:host-gateway", "-e", `IDLE_SECONDS=${idleSeconds}`, "-e", `SUPERVISOR_API=http://host.docker.internal:${fakePort}`, "-v", `${data}:/data`, "-p", `127.0.0.1:${port}:8110`, target]);
     app = {
       data: "/data", runDir: "/run/local-mcp", ingress: 8111, url: `http://127.0.0.1:${port}`, name,
       as: (uid, code) => run("docker", ["exec", "-u", `${uid}:${uid}`, name, "node", "-e", code]),
@@ -333,6 +335,56 @@ try {
   await ready();
   await check("another access_token revokes every sign-in", async () => {
     assert.equal(await status("nlgov/read", tokens["nlgov/read"].access_token), 401);
+  });
+  await app.stop();
+
+  // From here on the MCPs sleep after three quiet seconds.
+  startApp({ ...OPTIONS, log_level: "info" }, undefined, "3");
+  await ready();
+  const running = (uid) => JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).filter(p=>{try{return fs.statSync("/proc/"+p).uid===${uid}&&fs.readFileSync("/proc/"+p+"/cmdline","utf8")}catch{return false}})))`)).length;
+  const SLEEPERS = Object.entries(UID).filter(([name]) => name !== "front");
+  const awake = () => SLEEPERS.filter(([, uid]) => running(uid)).map(([name]) => name);
+  const until = async (what, test, seconds = 60) => {
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(250)) if (await test()) return;
+    throw new Error(`${what}; awake: ${awake()}`);
+  };
+  const again = {};
+  await check("after a start every MCP is tried once and then sleeps, without leftover processes", async () => {
+    await until("not every MCP was tried", () => app.logs().includes("Every MCP is known"));
+    await until("they don't sleep", () => awake().length === 0, 15);
+    const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(await r.text()))`);
+    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 6, "all but ESPHome and Picnic, which are asked for their state");
+    assert.ok(picnicMcp.keepRunning({ email: "a", password: "b" }) && !picnicMcp.keepRunning({ email: "", password: "" }), "a Picnic login stays");
+  });
+  await check("a client sees the same tools while the MCP server itself keeps sleeping", async () => {
+    await until("they don't sleep after a look at the page", () => awake().length === 0, 45);
+    for (const address of ALL) {
+      again[address] = await signIn(address);
+      const client = await connect(address, again[address].access_token);
+      assert.deepEqual((await client.listTools()).tools.map((t) => t.name).sort(), tools[address], address);
+      if (client.getServerCapabilities().prompts) assert.ok((await client.listPrompts()).prompts);
+      await client.close();
+      const [id] = address.split("/");
+      if (id !== "esphome") assert.equal(running(UID[id]), 1, `${id}: only the small process runs`);
+    }
+  });
+  await check("a call wakes the MCP; requests around falling asleep never fail", async () => {
+    await until("they don't sleep", () => awake().length === 0, 45);
+    const call = async (address, name, args) => {
+      const client = await connect(address, again[address].access_token);
+      const res = await client.callTool({ name, arguments: args });
+      await client.close();
+      assert.ok(!res.isError, JSON.stringify(res).slice(0, 300));
+      return JSON.stringify(res);
+    };
+    await Promise.all([
+      call("fli/read", "find_airports", { query: "Schiphol" }).then((text) => assert.match(text, /AMS/)),
+      call("esphome/read", "get_config", { configuration: "desk.yaml" }).then((text) => assert.match(text, /called/)),
+      ...[2950, 3000, 3030, 3060, 3100].reduce(([last], wait) => [last
+        .then(() => Promise.all([1, 2, 3].map(() => call("marktplaats/read", "list_categories", {}))))
+        .then(() => sleep(wait))], [Promise.resolve()]),
+    ]);
+    await until("they don't sleep again", () => awake().length === 0, 15);
   });
 } finally {
   if (failed) console.log(app.logs().split("\n").slice(-60).join("\n"));

@@ -3,6 +3,7 @@
 // its worker and gets only the environment listed here.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { NODE_OPTIONS } from "./util.mjs";
 
 const REQUEST_TIMEOUT_MS = 120_000;
 const RETRY_AFTER_FAILURE_MS = 10_000;
@@ -17,7 +18,7 @@ export function createUpstream({ command, args = [], env, home, log, onConnect }
       command,
       args,
       env: {
-        PATH: process.env.PATH ?? "", HOME: home, TMPDIR: process.env.TMPDIR ?? home, NODE_ENV: "production",
+        PATH: process.env.PATH ?? "", HOME: home, TMPDIR: process.env.TMPDIR ?? home, NODE_ENV: "production", NODE_OPTIONS,
         ...(process.env.NODE_EXTRA_CA_CERTS ? { NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS } : {}),
         ...env,
       },

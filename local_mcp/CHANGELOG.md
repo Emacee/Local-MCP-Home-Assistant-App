@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- An MCP that isn't used for 10 minutes now stops and frees its memory. The next request starts it again, which takes a few seconds. Clients keep seeing all tools. Set `idle_minutes` to change the time; `0` keeps everything running, as before.
+- Picnic keeps running once you are logged in, so that it never has to log in again for this.
+- The app's own processes and the MCPs that run on Node use 10 to 25 MB less each.
+- After a start of the app the MCPs start one after the other instead of all at once.
+
 ## 0.5.0
 
 - New: **AutoScout24**: search cars, read advertisements, compare prices and look up dealers. Off until you switch it on, only reads, and has a connection test on the app's page. Source: autoscout24-mcp 0.2.3, commit `c471e22`, without its browser fallback. The source has no published licence yet; see its README in the repository.

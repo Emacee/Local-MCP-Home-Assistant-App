@@ -8,7 +8,7 @@ const TRUSTED = new Set(["172.30.32.2", "127.0.0.1", "::1"]); // Supervisor's in
 const LABEL = { read: "Lezen", write: "Schrijven" };
 
 /** Asks one MCP something over its own socket. */
-function ask(mcp, method, path, body) {
+export function ask(mcp, method, path, body) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? undefined : JSON.stringify(body);
     const req = http.request({
@@ -49,7 +49,8 @@ function card(mcp, status, base) {
   const actions = (status.actions ?? []).map((a) => `<form method="post" action="action/${h(mcp.id)}/${h(a.name)}">${a.input ? `<input name="value" placeholder="${h(a.input)}" autocomplete="one-time-code" required>` : ""}<button>${h(a.label)}</button></form>`).join("");
   const list = (names) => names.map((n) => `<code>${h(n)}</code>`).join(", ") || "geen";
   const s = status.source ?? {};
-  return `<section><h2>${h(mcp.title)} <span class="small ${status.running ? "ok" : "bad"}">● ${status.running ? "draait" : "draait niet"}</span></h2>
+  const state = status.running ? ["ok", "draait"] : status.error || !mcp.onDemand ? ["bad", "draait niet"] : ["off", "slaapt, start bij gebruik"];
+  return `<section><h2>${h(mcp.title)} <span class="small ${state[0]}">● ${state[1]}</span></h2>
   ${status.error ? `<p class="bad">${h(status.error)}</p>` : ""}${account}${addresses}${actions}
   <details><summary class="small">Tools</summary><p class="small">Lezen: ${list(status.tools?.read ?? [])}</p>
   ${mcp.modes.includes("write") ? `<p class="small">Schrijven: ${list(status.tools?.write ?? [])}</p>` : ""}
@@ -57,7 +58,10 @@ function card(mcp, status, base) {
   ${s.repo ? `<p class="small">Bron: <a href="${h(s.repo)}" target="_blank" rel="noopener">${h(s.name)}</a> van ${h(s.author)}, ${h(s.license)}${s.commit ? `, versie ${h(s.version)}, commit <code>${h(s.commit.slice(0, 7))}</code>` : ""}</p>` : ""}</section>`;
 }
 
-export function statusApp({ mcps, oauth, origin, port, version, log }) {
+// Looking at the page should not keep everything awake for long.
+const LOOK_MS = 30_000;
+
+export function statusApp({ mcps, ask, oauth, origin, port, version, log }) {
   const app = express();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -75,7 +79,7 @@ export function statusApp({ mcps, oauth, origin, port, version, log }) {
   // The result of the last button press, shown once.
   let banner = null;
   app.get("/", async (_req, res) => {
-    const statuses = await Promise.all(mcps.map((mcp) => ask(mcp, "GET", "/internal/status").catch((err) => ({ running: false, error: err.message }))));
+    const statuses = await Promise.all(mcps.map((mcp) => ask(mcp, "GET", "/internal/status", undefined, LOOK_MS).catch((err) => ({ running: false, error: err.message }))));
     const base = origin || `http://<adres-van-home-assistant>:${port}`;
     const rows = oauth.clients().map((c) => `<tr><td>${h(c.name || "(naamloos)")}</td><td><code>${h(c.address)}</code></td><td>${h(c.host)}</td></tr>`).join("");
     const note = banner;

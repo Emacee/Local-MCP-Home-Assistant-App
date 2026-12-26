@@ -7,6 +7,9 @@ configuration:
     description: "Vul je één keer per koppeling in op de aanmeldpagina. Leeg = wordt gegenereerd. Wijzigen trekt alle koppelingen in."
   log_level:
     name: "Logniveau"
+  idle_minutes:
+    name: "Slapen na (minuten)"
+    description: "Een MCP die niet wordt gebruikt stopt en geeft zijn geheugen vrij; hij start vanzelf weer. 0 = altijd aan."
   nlgov:
     name: "NL-Gov"
     description: "Open data van de overheid. Werkt zonder sleutels; een ingevulde sleutel voegt tools toe."
