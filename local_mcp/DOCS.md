@@ -28,19 +28,48 @@ A write address exists only when at least one write permission is on. Every addr
 
 ## Connect clients
 
-There are two ways to connect. Clients on your own network can also use `http://<address of Home Assistant>:8110` in place of the public hostname; leave `public_url` empty then.
+A client on your own network can use `http://<address of Home Assistant>:8110` followed by an address from the table above; leave `public_url` empty then. A client outside your network, such as Claude on the web or on a phone, needs a public address. The example below sets one up with Cloudflare Zero Trust. It uses these names; replace them with your own:
 
-### One URL for everything: a Cloudflare MCP server portal
+| Example | Meaning |
+|---|---|
+| `example.com` | your domain, managed in Cloudflare |
+| `mcp.example.com` | public hostname of this app |
+| `mcp-portal.example.com` | hostname of the MCP server portal (one URL for all MCPs) |
+| `homeassistant.local` | address of Home Assistant on your network |
 
-1. **Tunnel:** add a public hostname, for example `mcp.example.com`: type HTTP, URL `<address of Home Assistant>:8110`, no path. Put no Cloudflare Access login in front of this hostname.
-2. Check `https://mcp.example.com/health`; it answers `{"ok":true,...}`.
-3. **Servers:** in Zero Trust → Access controls → MCP Portals → MCP servers, add every address you use as a server with OAuth, for example `https://mcp.example.com/picnic/read/mcp`. Authenticate it with the `access_token` from Configuration.
-4. **Portal:** make a portal with these servers on a hostname of its own, for example `mcp-portal.example.com`. It can't share the hostname of step 1. Allow only yourself.
-5. **Client:** use `https://mcp-portal.example.com/mcp`. In the portal you switch each server on and off, so reading and writing stay separate per MCP.
+### Example: a public address with Cloudflare Zero Trust
 
-**Claude:** Settings → Connectors → add a custom connector with the portal URL, and sign in.
+**1. Tunnel.** Install the **Cloudflared** app in Home Assistant, or use a tunnel you already have. In the Cloudflare dashboard, go to **Networking → Tunnels**, select the tunnel, and on the **Routes** tab select **Add route → Published application**:
 
-**Hermes:** make a service token in Cloudflare Access, and add a Service Auth policy for it to the portal and to each server. Put both values in `~/.hermes/.env` and refer to them in `~/.hermes/config.yaml`:
+| Field | Value |
+|---|---|
+| Subdomain, domain | `mcp`, `example.com` |
+| Path | empty |
+| Service URL | `http://homeassistant.local:8110` |
+
+Put no Cloudflare Access application in front of `mcp.example.com`. The app has its own sign-in (OAuth with the `access_token`), and an Access login in front of it would block the clients and the portal.
+
+**2. App.** In the app's **Configuration**, set `public_url` to `https://mcp.example.com` (no path, no slash at the end) and restart the app. Open `https://mcp.example.com/health`: it answers `{"ok":true,...}`.
+
+From here you can already add a single MCP to a client; see [One connector per MCP](#one-connector-per-mcp). The steps below put all of them behind one URL.
+
+**3. MCP servers.** In **Zero Trust → Access controls → MCP Portals**, open the **MCP servers** tab and select **Add MCP server** for every address you use:
+
+| Field | Value |
+|---|---|
+| Name | for example `Picnic - read` |
+| HTTP URL | `https://mcp.example.com/picnic/read/mcp` |
+| OAuth credentials | **Automatic (recommended)** |
+
+Select **Save and connect server**. A sign-in page of this app opens: enter the `access_token` from Configuration. Cloudflare then loads the server's tools, and its status changes to **Ready**. Add the read and the write address of an MCP as two servers, so writing can be switched on and off on its own.
+
+**4. Portal.** On the same page, select **Add server portal**. Under **Custom domain**, choose `example.com` with the subdomain `mcp-portal`; the portal can't share the hostname `mcp.example.com`. Add the servers from step 3, and add an Access policy that allows only you, for example **Include → Emails → your address**. Select **Save portal**.
+
+**5. Client.** Use `https://mcp-portal.example.com/mcp`. You sign in with Cloudflare Access and see the tools of every server in the portal. In the portal you switch servers and single tools on and off.
+
+**Claude:** Settings → Connectors → **Add custom connector**, paste the portal URL and sign in.
+
+**Hermes:** sign in with OAuth (`auth: oauth`), or use a service token: create one in **Access controls → Service credentials**, add a policy with the action **Service Auth** for it to the portal, and put both values in `~/.hermes/.env`. Refer to them in `~/.hermes/config.yaml`:
 
 ```yaml
 mcp_servers:
@@ -51,9 +80,11 @@ mcp_servers:
       CF-Access-Client-Secret: "${CF_ACCESS_CLIENT_SECRET}"
 ```
 
+**After an update** that adds or renames tools, synchronize the server on the **MCP servers** tab, then refresh the connector in the client. A new MCP needs its own server (step 3) and a place in the portal (step 4).
+
 ### One connector per MCP
 
-Add an address such as `https://mcp.example.com/picnic/read/mcp` directly in Claude and enter the `access_token` on the sign-in page. In Hermes, add the address with `auth: oauth`.
+Add an address such as `https://mcp.example.com/picnic/read/mcp` directly in Claude as a custom connector, and enter the `access_token` on the sign-in page that opens. In Hermes, add the address with `auth: oauth`. Each MCP is then a connector of its own.
 
 ## Options
 
@@ -92,9 +123,9 @@ The first call to a sleeping MCP takes a few seconds longer. Clients still see a
 
 **AutoScout24** (`autoscout24`) needs no account. `market` is the country whose site is searched. **Test de verbinding** on the app's page shows whether AutoScout24 answers. If it blocks your IP address, the MCP waits 10 minutes; its error then advises installing camoufox, a browser that is not part of this app.
 
-**Car parts** (`autoparts`) and **Tyres** (`tyres`) need no account and have no other options; switch on one or both. Parts are searched by part number, tyres by size and season. **Test de winkels** and **Test de bandenwinkels** on the app's page ask every shop one question and shows which ones answer. It reads the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal it leaves that shop alone for 10 minutes. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/autoparts) lists the shops that were left out and why; the [tyres README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/tyres) does the same for tyre shops.
+**Car parts** (`autoparts`) and **Tyres** (`tyres`) need no account and have no other options; switch on one or both. Parts are searched by part number, tyres by size and season. **Test de winkels** and **Test de bandenwinkels** on the app's page ask every shop one question and show which ones answer. Both read the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal a shop is left alone for 10 minutes. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/autoparts) lists the shops that were left out and why; the [tyres README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/tyres) does the same for tyre shops.
 
-**Deals** (`deals`) needs no account and has no other options. Without `shops` it looks at Kruidvat, Trekpleister, PLUS, Lidl and Albert Heijn. `diaper_deals` gives diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl) with this week's folder deals (Voordeelmuis). `folder_deals` searches the folders by keyword. `compare_prices` and `cheapest_basket` use the shelf prices of Checkjebon.nl to compare a product or a whole shopping list across supermarkets. Voordeelmuis asks for 10 minutes between requests, so a new keyword can be refused for a few minutes; a keyword asked in the last 12 hours is answered from memory. `new` marks deals that no earlier call returned. **Test de sites** on the app's page asks every site once. See [its README](mcps/deals/README.md) for what it leaves out, Folderz among them.
+**Deals** (`deals`) needs no account and has no other options. Without `shops` it looks at Kruidvat, Trekpleister, PLUS, Lidl and Albert Heijn. `diaper_deals` gives diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl) with this week's folder deals (Voordeelmuis). `folder_deals` searches the folders by keyword. `compare_prices` and `cheapest_basket` use the shelf prices of Checkjebon.nl to compare a product or a whole shopping list across supermarkets. Voordeelmuis asks for 10 minutes between requests, so a new keyword can be refused for a few minutes; a keyword asked in the last 12 hours is answered from memory. `new` marks deals that no earlier call returned. **Test de sites** on the app's page asks every site once. See [its README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/deals) for what it leaves out, Folderz among them.
 
 **IKEA** (`ikea`) needs no account. It searches products and prices and reads live stock per store from IKEA's own public APIs. **Country** sets which IKEA is searched when a question names no country or store; it is NL unless you change it. A question about a store or a place in another country uses that country. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/ikea) lists the tools.
 
@@ -125,6 +156,7 @@ Your settings, including passwords and cookies, are part of every backup that co
 
 ## Troubleshooting
 
-- **A client shows old tool names or titles after an update:** in a Cloudflare portal, sync the server; then refresh the connector in the client.
+- **A client shows old tool names or titles after an update:** synchronize the server on the **MCP servers** tab in Cloudflare; then refresh the connector in the client.
+- **A server in Cloudflare stays on "Waiting":** select the three dots next to it → **Re-authenticate server** and enter the `access_token`; check that `https://mcp.example.com/health` answers.
 - **A client keeps asking to sign in:** check that `public_url` is exactly the address the client uses.
 - **An MCP doesn't run:** its card on the app's page shows the reason; set `log_level` to `debug` for details.
