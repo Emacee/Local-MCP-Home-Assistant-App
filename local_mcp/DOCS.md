@@ -18,7 +18,8 @@
 | `/pricewatch/read/mcp` | Tweakers Pricewatch |
 | `/aanbod/read/mcp` | Tweakers Vraag & Aanbod |
 | `/autoscout24/read/mcp` | AutoScout24 |
-| `/autoparts/read/mcp` | Car parts and tyres |
+| `/autoparts/read/mcp` | Car parts |
+| `/tyres/read/mcp` | Tyres |
 | `/deals/read/mcp` | Deals |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
 
@@ -90,7 +91,7 @@ The first call to a sleeping MCP takes a few seconds longer. Clients still see a
 
 **AutoScout24** (`autoscout24`) needs no account. `market` is the country whose site is searched. **Test de verbinding** on the app's page shows whether AutoScout24 answers. If it blocks your IP address, the MCP waits 10 minutes; its error then advises installing camoufox, a browser that is not part of this app.
 
-**Car parts and tyres** (`autoparts`) needs no account and has no other options. Parts are searched by part number, tyres by size and season. **Test de winkels** on the app's page asks every shop one question and shows which ones answer. It reads the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal it leaves that shop alone for 10 minutes. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/autoparts) lists the shops that were left out and why.
+**Car parts** (`autoparts`) and **Tyres** (`tyres`) need no account and have no other options; switch on one or both. Parts are searched by part number, tyres by size and season. **Test de winkels** and **Test de bandenwinkels** on the app's page ask every shop one question and shows which ones answer. It reads the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal it leaves that shop alone for 10 minutes. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/autoparts) lists the shops that were left out and why; the [tyres README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/tyres) does the same for tyre shops.
 
 **Deals** (`deals`) needs no account and has no other options. Without `shops` it looks at Kruidvat, Trekpleister, PLUS, Lidl and Albert Heijn. `diaper_deals` gives diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl) with this week's folder deals (Voordeelmuis). `folder_deals` searches the folders by keyword. `compare_prices` and `cheapest_basket` use the shelf prices of Checkjebon.nl to compare a product or a whole shopping list across supermarkets. Voordeelmuis asks for 10 minutes between requests, so a new keyword can be refused for a few minutes; a keyword asked in the last 12 hours is answered from memory. `new` marks deals that no earlier call returned. **Test de sites** on the app's page asks every site once. See [its README](mcps/deals/README.md) for what it leaves out, Folderz among them.
 

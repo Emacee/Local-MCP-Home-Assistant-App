@@ -113,8 +113,14 @@ configuration:
         name: "Country"
         description: "Which AutoScout24 site to search; com is the international one."
   autoparts:
-    name: "Car parts and tyres"
-    description: "Compare prices at Motointegrator, MijnAutoOnderdelen, Autobandenmarkt, BandenConcurrent and Euromaster. No account needed."
+    name: "Car parts"
+    description: "Compare part prices by part number at Motointegrator and MijnAutoOnderdelen. No account needed."
+    fields:
+      enabled:
+        name: "On"
+  tyres:
+    name: "Tyres"
+    description: "Compare tyre prices by size and season at Autobandenmarkt, BandenConcurrent and Euromaster. No account needed."
     fields:
       enabled:
         name: "On"

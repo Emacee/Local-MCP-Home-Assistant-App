@@ -1,9 +1,9 @@
 name: "Local MCP"
-version: "0.8.0"
+version: "0.9.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
-  Tweakers, AutoScout24, car parts and tyres, Picnic, flight search and ESPHome.
+  Tweakers, AutoScout24, car parts, tyres, deals, Picnic, flight search and ESPHome.
   Switch each one on in the configuration, with separate read and write
   addresses for Claude, Hermes and other MCP clients.
 url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
@@ -79,6 +79,8 @@ options:
     market: "nl"
   autoparts:
     enabled: false
+  tyres:
+    enabled: false
   deals:
     enabled: false
   esphome:
@@ -136,6 +138,8 @@ schema:
     enabled: bool
     market: list(nl|de|at|fr|it|es|com)
   autoparts:
+    enabled: bool
+  tyres:
     enabled: bool
   deals:
     enabled: bool

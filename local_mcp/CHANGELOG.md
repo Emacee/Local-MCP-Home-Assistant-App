@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- Car parts and tyres are now two MCPs, each with its own address and switch: **Car parts** (`autoparts`, `/autoparts/read/mcp`) with `search_part`, and **Tyres** (`tyres`, `/tyres/read/mcp`) with `search_tyres`. Tyres is off until you switch it on, also if you used it in Car parts before; add its address to your MCP client.
+
 ## 0.8.0
 
 - New: **Deals** (`deals`): diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl: Kruidvat, Trekpleister, Albert Heijn, PLUS and web shops), this week's folder deals by keyword (Voordeelmuis), and shelf prices of supermarkets for a product or a whole shopping list (Checkjebon.nl). It marks deals that are new since the last question. Off until you switch it on, only reads, and has a test of every site on the app's page.

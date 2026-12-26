@@ -1,10 +1,10 @@
-// Car parts and tyres: prices of Dutch web shops side by side. Needs no
+// Car parts: prices of Dutch web shops side by side, by part number. Needs no
 // account and only reads public pages; it can't order anything.
-export const TOOLS = ["search_part", "search_tyres"];
+export const TOOLS = ["search_part"];
 
 export default {
   id: "autoparts",
-  title: "Auto-onderdelen en banden",
+  title: "Auto-onderdelen",
   label: "Auto-onderdelen",
   uid: 2009,
   modes: () => ["read"],
