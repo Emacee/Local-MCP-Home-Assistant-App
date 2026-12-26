@@ -1,5 +1,5 @@
 name: "Local MCP"
-version: "0.7.0"
+version: "0.8.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
@@ -79,6 +79,8 @@ options:
     market: "nl"
   autoparts:
     enabled: false
+  deals:
+    enabled: false
   esphome:
     enabled: false
     llm_api_id: "mcp-5c53de3b_esphome"
@@ -134,6 +136,8 @@ schema:
     enabled: bool
     market: list(nl|de|at|fr|it|es|com)
   autoparts:
+    enabled: bool
+  deals:
     enabled: bool
   esphome:
     enabled: bool

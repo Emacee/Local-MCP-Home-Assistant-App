@@ -118,6 +118,12 @@ configuration:
     fields:
       enabled:
         name: "Aan"
+  deals:
+    name: "Aanbiedingen"
+    description: "Luiers in de aanbieding en folderaanbiedingen van Kruidvat, Trekpleister, PLUS, Lidl en Albert Heijn, via Luier.nl en Voordeelmuis. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
   esphome:
     name: "ESPHome"
     description: "Apparaten, YAML, logs en firmware van ESPHome Device Builder. Heeft in Home Assistant de integraties Model Context Protocol (met ESPHome) en Model Context Protocol Server nodig."
