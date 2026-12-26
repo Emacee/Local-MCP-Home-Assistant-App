@@ -118,6 +118,12 @@ configuration:
     fields:
       enabled:
         name: "On"
+  deals:
+    name: "Deals"
+    description: "Diapers on offer, folder deals and supermarket prices (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn and more), from Luier.nl, Luieraanbieding.nl, Voordeelmuis and Checkjebon. No account needed."
+    fields:
+      enabled:
+        name: "On"
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

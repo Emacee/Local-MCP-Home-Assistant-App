@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- New: **Deals** (`deals`): diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl: Kruidvat, Trekpleister, Albert Heijn, PLUS and web shops), this week's folder deals by keyword (Voordeelmuis), and shelf prices of supermarkets for a product or a whole shopping list (Checkjebon.nl). It marks deals that are new since the last question. Off until you switch it on, only reads, and has a test of every site on the app's page.
+- New logo: a Swiss chalet with a server, the Gotthard behind it.
+
 ## 0.7.0
 
 - An MCP that isn't used for 10 minutes now stops and frees its memory. The next request starts it again, which takes a few seconds. Clients keep seeing all tools. Set `idle_minutes` to change the time; `0` keeps everything running, as before.

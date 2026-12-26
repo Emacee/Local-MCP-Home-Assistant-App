@@ -14,6 +14,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Tweakers Vraag & Aanbod](local_mcp/mcps/aanbod/) | yes | – | [tweakers-aanbod-mcp](https://github.com/frankwiersma/tweakers-aanbod-mcp) by Frank Wiersma | MIT |
 | [AutoScout24](local_mcp/mcps/autoscout24/) | yes | – | [autoscout24-mcp](https://github.com/adambenhassen/autoscout24-mcp) by Adam Benhassen | none published |
 | [Car parts and tyres](local_mcp/mcps/autoparts/) | yes | – | written for this app | MIT |
+| [Deals](local_mcp/mcps/deals/) | yes | – | written for this app, prices from [Checkjebon](https://github.com/supermarkt/checkjebon) | MIT |
 | [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
 
 ## Install
