@@ -23,6 +23,9 @@ const CORE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.DATA_DIR ?? "/data";
 const RUN = process.env.RUN_DIR ?? "/run/local-mcp";
 const OPTIONS_FILE = path.join(DATA, "options.json");
+// These processes mostly wait, so a small buffer for new objects will do. The
+// default lets each of them grow by tens of megabytes.
+const NODE_ARGS = ["--max-semi-space-size=1"];
 const FRONT_UID = 2000;
 const BRIDGE_UID = 2100;
 const SUPERVISOR = process.env.SUPERVISOR_API ?? "http://supervisor";
@@ -77,9 +80,9 @@ async function ensureAccessToken() {
 const children = new Map();
 let stopping = false;
 
-function start(name, { uid, script, args = [], input, home }) {
+function start(name, { uid, script, args = [], input, home, heapMb }) {
   const startedAt = Date.now();
-  const child = spawn(process.execPath, [path.join(CORE, script), ...args], {
+  const child = spawn(process.execPath, [...NODE_ARGS, ...(heapMb ? [`--max-old-space-size=${heapMb}`] : []), path.join(CORE, script), ...args], {
     uid,
     gid: uid,
     cwd: home,
@@ -99,7 +102,7 @@ function start(name, { uid, script, args = [], input, home }) {
     if (stopping) return;
     const wait = Date.now() - startedAt > 60_000 ? 1_000 : 10_000;
     log("warning", "A process stopped; starting it again", { process: name, code, signal, in_ms: wait });
-    setTimeout(() => stopping || start(name, { uid, script, args, input, home }), wait);
+    setTimeout(() => stopping || start(name, { uid, script, args, input, home, heapMb }), wait);
   });
 }
 
@@ -140,7 +143,7 @@ for (const id of MCP_IDS) {
       input: { socket: bridge, url: `${SUPERVISOR}/core/api/${mcp.homeAssistant(own)}`, token: process.env.SUPERVISOR_TOKEN, logLevel },
     });
   }
-  start(id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, input: { options: own, socket, home, logLevel, bridge } });
+  start(id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, heapMb: mcp.heapMb, input: { options: own, socket, home, logLevel, bridge } });
   enabled.push({ id, title: mcp.title, modes: mcp.modes(own), socket });
 }
 if (!enabled.length) log("warning", "No MCP is switched on; do that in the Configuration tab");
