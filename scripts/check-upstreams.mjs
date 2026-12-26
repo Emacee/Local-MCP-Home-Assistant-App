@@ -48,8 +48,13 @@ for (const id of MCP_IDS) {
     for (const name of source.license_files.split(" ")) {
       const copy = path.join(APP, "mcps", id, "upstream", name);
       const now = show(name);
-      if (!now) { changedLicenses.push(`${name} is gone`); continue; }
-      if (now !== fs.readFileSync(copy, "utf8").trim()) { changedLicenses.push(name); fs.writeFileSync(copy, `${now}\n`); }
+      const had = fs.existsSync(copy) ? fs.readFileSync(copy, "utf8").trim() : "";
+      if (!now) { changedLicenses.push(`${name} ${had ? "is gone" : "is still missing"}`); continue; }
+      if (now !== had) {
+        changedLicenses.push(name);
+        fs.mkdirSync(path.dirname(copy), { recursive: true });
+        fs.writeFileSync(copy, `${now}\n`);
+      }
     }
     fs.writeFileSync(file, text.replace(/^commit: .*$/m, `commit: ${latest}`).replace(/^version: .*$/m, `version: ${version}`));
     updates.push({

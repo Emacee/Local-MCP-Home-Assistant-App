@@ -1,0 +1,14 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: autoscout24-mcp
+author: Adam Benhassen
+repo: https://github.com/adambenhassen/autoscout24-mcp
+branch: main
+commit: c471e220b8868481386f9edb7080cd0857d5541c
+version: 0.2.3
+# The README links to a LICENSE that isn't in the repository. The weekly check
+# proposes an update as soon as it is.
+license: no licence published
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "cmd/autoscout24-mcp internal go.mod go.sum LICENSE"

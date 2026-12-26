@@ -15,6 +15,7 @@ import { TOOLS as MARKTPLAATS } from "../local_mcp/mcps/marktplaats/mcp.mjs";
 import { TOOLS as FLI } from "../local_mcp/mcps/fli/mcp.mjs";
 import { TOOLS as PRICEWATCH } from "../local_mcp/mcps/pricewatch/mcp.mjs";
 import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
+import { TOOLS as AUTOSCOUT24 } from "../local_mcp/mcps/autoscout24/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
 import { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
 
@@ -22,7 +23,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", esphome: "ESPHome" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", esphome: "ESPHome" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -42,6 +43,7 @@ const OPTIONS = {
   fli: { enabled: true, default_currency: "EUR", default_cabin_class: "ECONOMY" },
   pricewatch: { enabled: true },
   aanbod: { enabled: true },
+  autoscout24: { enabled: true, market: "nl" },
   esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
 };
 
@@ -141,8 +143,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "esphome/read", "esphome/write"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, bridge: 2100 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "esphome/read", "esphome/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -208,7 +210,7 @@ try {
     assert.deepEqual(tools["marktplaats/write"], ["set_favorite"]);
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
-    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
+    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24 })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
     assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
     const nl = tools["nlgov/read"];
@@ -287,7 +289,7 @@ try {
   await check("the status page works, and only for Home Assistant", async () => {
     const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(r.status,await r.text()))`);
     assert.match(page, /^200 /);
-    for (const text of ["NL-Gov", "Marktplaats", "Picnic", "https://local-mcp.example.com/picnic/write/mcp", "jasp-nerd", "WAINUT", "Ivo Toby", "Punit Arani", "Ramses Leroi", "Frank Wiersma", "vul e-mail en wachtwoord in"]) assert.ok(page.includes(text), text);
+    for (const text of ["NL-Gov", "Marktplaats", "Picnic", "https://local-mcp.example.com/picnic/write/mcp", "jasp-nerd", "WAINUT", "Ivo Toby", "Punit Arani", "Ramses Leroi", "Frank Wiersma", "Adam Benhassen", "vul e-mail en wachtwoord in"]) assert.ok(page.includes(text), text);
     const pressed = app.root(`fetch("http://127.0.0.1:${app.ingress}/action/picnic/relogin",{method:"POST"}).then(async r=>console.log(r.status,await r.text()))`);
     assert.match(pressed, /^200 [^]*Picnic: vul e-mail/);
     assert.match(app.root(`fetch("http://127.0.0.1:${app.ingress}/",{method:"POST",headers:{"sec-fetch-site":"cross-site"}}).then(r=>console.log(r.status))`), /403/);

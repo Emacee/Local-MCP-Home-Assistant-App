@@ -100,6 +100,15 @@ configuration:
     fields:
       enabled:
         name: "On"
+  autoscout24:
+    name: "AutoScout24"
+    description: "Search cars, prices and dealers. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      market:
+        name: "Country"
+        description: "Which AutoScout24 site to search; com is the international one."
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

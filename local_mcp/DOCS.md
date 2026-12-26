@@ -17,6 +17,7 @@
 | `/fli/read/mcp` | Fli |
 | `/pricewatch/read/mcp` | Tweakers Pricewatch |
 | `/aanbod/read/mcp` | Tweakers Vraag & Aanbod |
+| `/autoscout24/read/mcp` | AutoScout24 |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
@@ -81,6 +82,8 @@ Add an address such as `https://mcp.example.com/picnic/read/mcp` directly in Cla
 **Fli** needs no account. `default_currency`, `default_cabin_class` and `max_results` apply when the assistant names none.
 
 **Tweakers Pricewatch** (`pricewatch`) and **Tweakers Vraag & Aanbod** (`aanbod`) need no account and have no other options. **Test de verbinding** on the app's page shows whether Tweakers answers. Both read Tweakers' web pages, so they can stop working when the site changes or limits your IP address.
+
+**AutoScout24** (`autoscout24`) needs no account. `market` is the country whose site is searched. **Test de verbinding** on the app's page shows whether AutoScout24 answers. If it blocks your IP address, the MCP waits 10 minutes; its error then advises installing camoufox, a browser that is not part of this app.
 
 **ESPHome** needs ESPHome Device Builder 2026.10 or later, added in the **Model Context Protocol** integration, and the **Model Context Protocol Server** integration. `llm_api_id` is the last part of the address `/api/mcp/<id>` in Home Assistant; the default fits the official ESPHome Device Builder app.
 
