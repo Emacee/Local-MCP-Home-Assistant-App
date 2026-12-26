@@ -113,7 +113,9 @@ if (useCatalog && fs.existsSync(catalogFile)) {
 // Loaded only when used, to keep the other kind of worker small.
 const upstream = mcp.local
   ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn })
-  : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
+  : mcp.entry
+    ? (await import("./inprocess.mjs")).createInProcess({ ...mcp.entry(folder), env: mcp.env(options, home, bridge), home, log, redact, onConnect: learn })
+    : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
 /** Starts the server only when nothing is known about it yet. */
 const known = async () => { if (!about || !useCatalog) await upstream.connect(); };
 

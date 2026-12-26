@@ -1,5 +1,6 @@
 // Picnic groceries, through the owner's own account.
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const TOOLS = {
   shopping: { mode: "read", option: null, tools: [
@@ -32,7 +33,8 @@ export default {
   title: "Picnic",
   uid: 2003,
   modes: (options) => (Object.values(TOOLS).some((g) => g.mode === "write" && on(g, options)) ? ["read", "write"] : ["read"]),
-  command: (folder) => ({ command: process.execPath, args: [path.join(folder, "server/server.mjs")] }),
+  // Runs inside its worker and shares its MCP SDK (core/inprocess.mjs).
+  entry: (folder) => ({ entry: pathToFileURL(path.join(folder, "server/server.mjs")).href }),
   env: (options, home) => ({
     PICNIC_USERNAME: String(options.email ?? "").trim(),
     PICNIC_PASSWORD: String(options.password ?? ""),

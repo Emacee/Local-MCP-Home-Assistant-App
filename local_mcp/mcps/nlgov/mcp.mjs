@@ -1,5 +1,6 @@
 // NL-Gov: Dutch government open data. Every tool of the source only reads.
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const KEYS = {
   knmi_api_key: "KNMI_API_KEY",
@@ -31,7 +32,8 @@ export default {
   title: "NL-Gov",
   uid: 2001,
   modes: () => ["read"],
-  command: (folder) => ({ command: process.execPath, args: [path.join(folder, "server/dist/src/index.js")] }),
+  // Runs inside its worker and shares its MCP SDK (core/inprocess.mjs).
+  entry: (folder) => ({ entry: pathToFileURL(path.join(folder, "server/dist/src/index.js")).href }),
   env: (options) => ({
     MCP_TRANSPORT: "stdio",
     NL_GOV_TIMEZONE: "Europe/Amsterdam",

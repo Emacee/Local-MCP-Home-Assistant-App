@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- Less memory: NL-Gov, Picnic, IKEA and Airbnb now run inside their own worker instead of as a second Node process, and use its copy of the MCP SDK. Awake, they take 8 to 19 MB less each, about 110 MB together with everything awake. Nothing changes in what they do, or in how the MCPs are kept apart.
+
 ## 0.11.0
 
 - New: **Airbnb** (`airbnb`, `/airbnb/read/mcp`): search stays by place, dates, guests and price, and read the details of a listing. Off until you switch it on, only reads. Airbnb's robots.txt disallows this for bots; it only works with the new option **Ignore robots.txt** switched on. Source: mcp-server-airbnb 0.4.0, commit `2674406`.

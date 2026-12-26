@@ -44,6 +44,8 @@ All MCPs share one container. That is weaker than a separate app per MCP against
 
 An MCP that isn't used for `idle_minutes` stops completely and starts again at the next request, which takes a few seconds. Clients can still connect and see its tools in the meantime, because the tool list of its last run is kept. See [sleep.mjs](local_mcp/core/sleep.mjs).
 
+An MCP written in Node runs inside its worker, not as a second process, and uses the worker's copy of the MCP SDK. The source is not changed: [hooks.mjs](local_mcp/core/hooks.mjs) gives its `StdioServerTransport` an in-memory channel to the worker. See [inprocess.mjs](local_mcp/core/inprocess.mjs). Python and Go sources run as a child process of their worker.
+
 ## Updates of the included sources
 
 Each MCP that comes from another project is built from the exact commit in its `source.yaml`. Every Monday a [workflow](.github/workflows/check-sources.yml) checks those projects for changes. When one has changed, the workflow builds and tests the new version and opens a pull request. Once that pull request is reviewed and merged, Home Assistant offers the new version of the app as an update.
@@ -57,6 +59,7 @@ Contributions are welcome. An MCP is a folder under `local_mcp/mcps/<id>/`:
 1. **An MCP from another project:** add `source.yaml` (project, commit, licence), `build.sh`, `mcp.mjs`, `README.md`, and `upstream/` with the project's licence. Add a build stage to the `Dockerfile` and the project to [NOTICE](NOTICE).
    **An MCP written for this app:** set `included: false` in `source.yaml` and give `mcp.mjs` a `local` module, as in [autoparts](local_mcp/mcps/autoparts/). It then runs inside its worker without a process of its own, which takes less memory.
 2. Add the id to `core/registry.mjs`, a user with a new number to the user list in the `Dockerfile`, and the options to `config.yaml` and `translations/`.
+   A Node source that talks over stdio gets `entry` in `mcp.mjs` in place of `command`, so it runs inside its worker; leave the MCP SDK out of its bundle (`--external:@modelcontextprotocol/sdk`), as in [IKEA](local_mcp/mcps/ikea/build.sh).
 3. When the source needs an argument filled in before a call, such as the default country of [IKEA](local_mcp/mcps/ikea/), give `mcp.mjs` a `prepare(name, args, options)` that returns the arguments to send.
 4. Extend `scripts/smoke.mjs`, raise the version in `config.yaml` and add an entry to the [changelog](local_mcp/CHANGELOG.md).
 
