@@ -1,12 +1,11 @@
 // The two tools, in the form core/local.mjs expects.
-import { autobandenmarkt, bandenconcurrent, euromaster, mijnautoonderdelen, motointegrator, norm, SEASONS } from "./shops.mjs";
+import { mijnautoonderdelen, motointegrator, norm } from "./shops.mjs";
 
 export const version = "1.0.0";
-export const instructions = `Prices of Dutch web shops for car parts (search_part) and tyres (search_tyres), read live from their public pages.
+export const instructions = `Prices of Dutch web shops for car parts (search_part), read live from their public pages. Tyres are in the separate Banden MCP.
 A part is searched by part number: the maker's number or the car maker's OE number. First find that number for the car; these tools don't know which part fits which car.
 Prices include VAT. Shipping is not included. Always give the link of an offer, and tell the user when a shop could not be read.`;
 
-const TYRE_SHOPS = { autobandenmarkt, bandenconcurrent, euromaster };
 const string = (description) => ({ type: "string", description, maxLength: 60 });
 const limit = (description, standard) => ({ type: "integer", minimum: 1, maximum: 30, default: standard, description });
 
@@ -24,23 +23,7 @@ export const tools = [
         max_alternatives: limit("How many alternatives to return", 10),
       },
     },
-  },
-  {
-    name: "search_tyres",
-    title: "Search tyres by size",
-    description: "Compares tyre prices at Autobandenmarkt, BandenConcurrent and Euromaster, cheapest first. Reads the first page of each shop sorted by price (7 to 28 tyres), so give a brand to find a particular tyre.",
-    inputSchema: {
-      type: "object", required: ["size", "season"], additionalProperties: false,
-      properties: {
-        size: string("Tyre size, for example 205/55 R16"),
-        season: { type: "string", enum: SEASONS },
-        brand: string("Tyre brand, for example Michelin"),
-        model: string("Model, for example CrossClimate 2. Needs brand"),
-        shops: { type: "array", items: { type: "string", enum: Object.keys(TYRE_SHOPS) }, description: "Leave out for all shops" },
-        max_per_shop: limit("How many tyres to return per shop", 10),
-      },
-    },
-  },
+  }
 ];
 
 const byPrice = (a, b) => a.price - b.price;
@@ -48,7 +31,7 @@ const count = (value, standard) => Math.min(30, Math.max(1, Math.trunc(Number(va
 const clean = (value) => String(value ?? "").trim().slice(0, 60);
 /** Never throws: { shop, offers, ... } or { shop, error }. */
 const ask = async (shop, promise) => { try { return { shop, ...(await promise) }; } catch (err) { return { shop, error: err.message, offers: [] }; } };
-const report = ({ shop, error, total, unsure }) => (error ? { shop, error } : { shop, found: total, ...(unsure && { note: "no tyre recognised on the page" }) });
+const report = ({ shop, error, total }) => (error ? { shop, error } : { shop, found: total });
 
 async function searchPart(args) {
   const number = clean(args.part_number);
@@ -82,46 +65,17 @@ async function searchPart(args) {
   };
 }
 
-export function parseSize(value) {
-  const m = /^\s*(\d{3})\s*[/ -]?\s*(\d{2})\s*[/ -]?\s*(?:Z?R)?F?\s*(\d{2})(?!\d)/i.exec(String(value ?? ""));
-  if (!m) throw new Error("size must look like 205/55 R16");
-  return { width: m[1], ratio: m[2], rim: m[3] };
-}
-
-async function searchTyres(args) {
-  const size = parseSize(args.size);
-  if (!SEASONS.includes(args.season)) throw new Error(`season must be one of ${SEASONS.join(", ")}`);
-  const brand = clean(args.brand);
-  const model = clean(args.model);
-  if (model && !brand) throw new Error("model needs a brand");
-  const names = args.shops?.length ? [...new Set(args.shops)] : Object.keys(TYRE_SHOPS);
-  if (!names.every((n) => Object.hasOwn(TYRE_SHOPS, n))) throw new Error(`shops must be from ${Object.keys(TYRE_SHOPS).join(", ")}`);
-  const answers = await Promise.all(names.map((n) => ask(n, TYRE_SHOPS[n]({ size, season: args.season, brand, model }))));
-  // Checked again here: a shop may fall back to other tyres when it has none.
-  const dims = `${size.width}${size.ratio}R${size.rim}`;
-  const fits = (o) => norm(o.size).replace("ZR", "R").startsWith(dims) && o.season === args.season
-    && (!brand || norm(o.brand + o.model).startsWith(norm(brand))) && (!model || norm(o.model).includes(norm(model)));
-  return {
-    size: `${size.width}/${size.ratio} R${size.rim}`, season: args.season,
-    offers: answers.flatMap((a) => a.offers.filter(fits).sort(byPrice).slice(0, count(args.max_per_shop, 10))).sort(byPrice),
-    shops: answers.map(report),
-    note: "Per tyre, incl. VAT, excl. fitting and shipping. `found` is what the shop has in total; only its first page by price is read. The load and speed index behind the size (such as 91V) must be at least what the car's papers require. The same EAN is the same tyre.",
-  };
-}
-
-const RUN = { search_part: searchPart, search_tyres: searchTyres };
 export async function call(name, args) {
-  const result = await RUN[name](args);
+  if (name !== "search_part") throw new Error(`unknown tool ${name}`);
+  const result = await searchPart(args);
   return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
 }
 
 /** For the button on the status page: one real question to every shop. */
 export async function testShops() {
-  const tyre = { size: parseSize("205/55 R16"), season: "winter" };
   const answers = await Promise.all([
     ask("Motointegrator", motointegrator("08.7165.11")),
     ask("MijnAutoOnderdelen", mijnautoonderdelen("Brembo", "08.7165.11")),
-    ...Object.entries(TYRE_SHOPS).map(([name, shop]) => ask(name, shop(tyre))),
   ]);
   return answers.map((a) => `${a.shop}: ${a.error ?? (a.offers.length ? `werkt (${a.offers.length})` : "niets gevonden")}`).join("; ");
 }

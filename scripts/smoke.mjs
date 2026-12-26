@@ -17,6 +17,7 @@ import { TOOLS as PRICEWATCH } from "../local_mcp/mcps/pricewatch/mcp.mjs";
 import { TOOLS as AANBOD } from "../local_mcp/mcps/aanbod/mcp.mjs";
 import { TOOLS as AUTOSCOUT24 } from "../local_mcp/mcps/autoscout24/mcp.mjs";
 import { TOOLS as AUTOPARTS } from "../local_mcp/mcps/autoparts/mcp.mjs";
+import { TOOLS as TYRES } from "../local_mcp/mcps/tyres/mcp.mjs";
 import { TOOLS as DEALS } from "../local_mcp/mcps/deals/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
 import picnicMcp, { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
@@ -25,7 +26,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", deals: "Aanbiedingen", esphome: "ESPHome" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", deals: "Aanbiedingen", esphome: "ESPHome" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,6 +48,7 @@ const OPTIONS = {
   aanbod: { enabled: true },
   autoscout24: { enabled: true, market: "nl" },
   autoparts: { enabled: true },
+  tyres: { enabled: true },
   deals: { enabled: true },
   esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
 };
@@ -149,8 +151,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "deals/read", "esphome/read", "esphome/write"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, bridge: 2100 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "deals/read", "esphome/read", "esphome/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -216,7 +218,7 @@ try {
     assert.deepEqual(tools["marktplaats/write"], ["set_favorite"]);
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
-    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, deals: DEALS })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
+    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, tyres: TYRES, deals: DEALS })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
     assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
     const nl = tools["nlgov/read"];
@@ -260,19 +262,22 @@ try {
     }
     // No real question to a shop: that would test the shop, not this app.
     const autoparts = await connect("autoparts/read", tokens["autoparts/read"].access_token);
-    const wrong = await autoparts.callTool({ name: "search_tyres", arguments: { size: "round", season: "winter" } });
+    const short1 = await autoparts.callTool({ name: "search_part", arguments: { part_number: "x" } });
+    assert.ok(short1.isError && /too short/.test(short1.content[0].text));
+    const tyres = await connect("tyres/read", tokens["tyres/read"].access_token);
+    const wrong = await tyres.callTool({ name: "search_tyres", arguments: { size: "round", season: "winter" } });
     assert.ok(wrong.isError && /205\/55 R16/.test(wrong.content[0].text));
     const deals = await connect("deals/read", tokens["deals/read"].access_token);
     const short = await deals.callTool({ name: "folder_deals", arguments: { keyword: "x" } });
     assert.ok(short.isError && /too short/.test(short.content[0].text));
-    await Promise.all([deals.close(), autoparts.close(), esphome.close(), pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
+    await Promise.all([deals.close(), tyres.close(), autoparts.close(), esphome.close(), pricewatch.close(), fli.close(), mp.close(), picnic.close(), nl.close()]);
   });
 
   await check("one MCP can't reach the files, socket, memory or settings of another", async () => {
     const pids = JSON.parse(app.root(`const fs=require("fs");console.log(JSON.stringify(fs.readdirSync("/proc").filter(p=>/^\\d+$/.test(p)).map(p=>{try{return{pid:p,uid:fs.statSync("/proc/"+p).uid,cmd:fs.readFileSync("/proc/"+p+"/cmdline","utf8").split("\\0").join(" "),groups:/Groups:[ \\t]*(.*)/.exec(fs.readFileSync("/proc/"+p+"/status","utf8"))[1].trim()}}catch{return null}}).filter(p=>p&&p.uid>=2000&&p.uid<=2100)))`));
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
-      assert.ok(own.length >= (["front", "bridge", "autoparts", "deals"].includes(name) ? 1 : 2), `${name} runs as its own user`);
+      assert.ok(own.length >= (["front", "bridge", "autoparts", "tyres", "deals"].includes(name) ? 1 : 2), `${name} runs as its own user`);
       for (const p of own) {
         assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);
         // Read as that user: in a container not even root may do this.
