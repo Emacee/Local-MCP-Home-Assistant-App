@@ -139,6 +139,15 @@ configuration:
       country:
         name: "Country"
         description: "Which IKEA is searched when a question names no country or store."
+  airbnb:
+    name: "Airbnb"
+    description: "Search stays and read the details of a listing. No account needed. Airbnb's robots.txt disallows this for bots: without 'Ignore robots.txt' every question gives an error."
+    fields:
+      enabled:
+        name: "On"
+      ignore_robots_txt:
+        name: "Ignore robots.txt"
+        description: "Needed to search. This goes against what Airbnb asks and possibly its terms; Airbnb can block your IP address."
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- New: **Airbnb** (`airbnb`, `/airbnb/read/mcp`): search stays by place, dates, guests and price, and read the details of a listing. Off until you switch it on, only reads. Airbnb's robots.txt disallows this for bots; it only works with the new option **Ignore robots.txt** switched on. Source: mcp-server-airbnb 0.4.0, commit `2674406`.
+
 ## 0.10.0
 
 - New: **IKEA** (`ikea`, `/ikea/read/mcp`): search products and prices, and check live stock per store, also for a whole shopping list, and find the store that has everything. Searches IKEA Nederland unless you pick another country or the question names one. Off until you switch it on, only reads. Source: ikea-mcp 2.2.0, commit `bf52b32`.

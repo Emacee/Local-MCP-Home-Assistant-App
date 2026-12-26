@@ -138,6 +138,15 @@ configuration:
         name: "Aan"
       country:
         name: "Land"
+  airbnb:
+    name: "Airbnb"
+    description: "Verblijven zoeken en de details van een advertentie lezen. Geen account nodig. Airbnb's robots.txt verbiedt dit voor bots: zonder 'Robots.txt negeren' geeft elke vraag een fout."
+    fields:
+      enabled:
+        name: "Aan"
+      ignore_robots_txt:
+        name: "Robots.txt negeren"
+        description: "Nodig om te kunnen zoeken. Dit gaat in tegen wat Airbnb aangeeft en mogelijk tegen hun voorwaarden; Airbnb kan je IP-adres blokkeren."
         description: "Welke IKEA wordt doorzocht als de vraag geen land of winkel noemt."
   esphome:
     name: "ESPHome"
