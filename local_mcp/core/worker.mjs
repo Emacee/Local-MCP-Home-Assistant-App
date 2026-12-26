@@ -12,7 +12,6 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import * as T from "@modelcontextprotocol/sdk/types.js";
 import { loadMcp, MODES } from "./registry.mjs";
-import { createUpstream } from "./upstream.mjs";
 import { createLog, createRedact, parseSource, readStdinJson, toolTitle } from "./util.mjs";
 
 const id = process.argv[2];
@@ -39,7 +38,7 @@ let withheld = [];
 // tools while the server sleeps. main removes the file at every start.
 let about = null;
 const catalogFile = path.join(home, "catalog.json");
-const useCatalog = onDemand && !mcp.liveTools;
+const useCatalog = onDemand && !mcp.liveTools && !mcp.local;
 const LISTS = {
   "prompts/list": ["prompts", T.ListPromptsResultSchema],
   "resources/list": ["resources", T.ListResourcesResultSchema],
@@ -111,7 +110,10 @@ if (useCatalog && fs.existsSync(catalogFile)) {
   }
 }
 
-const upstream = createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
+// Loaded only when used, to keep the other kind of worker small.
+const upstream = mcp.local
+  ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn })
+  : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
 /** Starts the server only when nothing is known about it yet. */
 const known = async () => { if (!about || !useCatalog) await upstream.connect(); };
 

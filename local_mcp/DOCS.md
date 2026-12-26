@@ -18,6 +18,7 @@
 | `/pricewatch/read/mcp` | Tweakers Pricewatch |
 | `/aanbod/read/mcp` | Tweakers Vraag & Aanbod |
 | `/autoscout24/read/mcp` | AutoScout24 |
+| `/autoparts/read/mcp` | Car parts and tyres |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
@@ -87,6 +88,8 @@ The first call to a sleeping MCP takes a few seconds longer. Clients still see a
 **Tweakers Pricewatch** (`pricewatch`) and **Tweakers Vraag & Aanbod** (`aanbod`) need no account and have no other options. **Test de verbinding** on the app's page shows whether Tweakers answers. Both read Tweakers' web pages, so they can stop working when the site changes or limits your IP address.
 
 **AutoScout24** (`autoscout24`) needs no account. `market` is the country whose site is searched. **Test de verbinding** on the app's page shows whether AutoScout24 answers. If it blocks your IP address, the MCP waits 10 minutes; its error then advises installing camoufox, a browser that is not part of this app.
+
+**Car parts and tyres** (`autoparts`) needs no account and has no other options. Parts are searched by part number, tyres by size and season. **Test de winkels** on the app's page asks every shop one question and shows which ones answer. It reads the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal it leaves that shop alone for 10 minutes. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/autoparts) lists the shops that were left out and why.
 
 **ESPHome** needs ESPHome Device Builder 2026.10 or later, added in the **Model Context Protocol** integration, and the **Model Context Protocol Server** integration. `llm_api_id` is the last part of the address `/api/mcp/<id>` in Home Assistant; the default fits the official ESPHome Device Builder app.
 

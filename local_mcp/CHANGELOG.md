@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.6.0
+## 0.7.0
 
 - An MCP that isn't used for 10 minutes now stops and frees its memory. The next request starts it again, which takes a few seconds. Clients keep seeing all tools. Set `idle_minutes` to change the time; `0` keeps everything running, as before.
-- Picnic keeps running once you are logged in, so that it never has to log in again for this.
-- The app's own processes and the MCPs that run on Node use 10 to 25 MB less each.
+- Picnic never sleeps once an e-mail address and password are filled in, so that it doesn't have to log in again for this.
+- NL-Gov and Picnic, which run on Node, use less memory.
 - After a start of the app the MCPs start one after the other instead of all at once.
+
+## 0.6.0
+
+- New: **Car parts and tyres** (`autoparts`): compares part prices at Motointegrator and MijnAutoOnderdelen by part number, and tyre prices at Autobandenmarkt, BandenConcurrent and Euromaster by size. Off until you switch it on, only reads, and has a test of every shop on the app's page.
+- Less memory: every process of the app itself now has a smaller buffer, and an MCP written for this app runs without a second process.
 
 ## 0.5.0
 

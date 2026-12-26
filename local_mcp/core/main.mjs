@@ -26,6 +26,9 @@ const CORE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.DATA_DIR ?? "/data";
 const RUN = process.env.RUN_DIR ?? "/run/local-mcp";
 const OPTIONS_FILE = path.join(DATA, "options.json");
+// These processes mostly wait, so a small buffer for new objects will do. The
+// default lets each of them grow by tens of megabytes.
+const NODE_ARGS = [NODE_OPTIONS];
 const FRONT_UID = 2000;
 const BRIDGE_UID = 2100;
 const SUPERVISOR = process.env.SUPERVISOR_API ?? "http://supervisor";
@@ -112,16 +115,16 @@ function ended(id) {
 }
 
 function start(name, spec) {
-  const { uid, script, args = [], input, home, sleeper } = spec;
+  const { uid, script, args = [], input, home, heapMb, sleeper } = spec;
   const startedAt = Date.now();
-  const child = spawn(process.execPath, [path.join(CORE, script), ...args], {
+  const child = spawn(process.execPath, [...NODE_ARGS, ...(heapMb ? [`--max-old-space-size=${heapMb}`] : []), path.join(CORE, script), ...args], {
     uid,
     gid: uid,
     cwd: home,
     stdio: ["pipe", "inherit", "inherit", ...(name === "front" ? ["ipc"] : [])],
     // A fixed list. In particular no SUPERVISOR_TOKEN.
     env: {
-      PATH: process.env.PATH, HOME: home, TMPDIR: path.join(home, "tmp"), NODE_ENV: "production", NODE_OPTIONS,
+      PATH: process.env.PATH, HOME: home, TMPDIR: path.join(home, "tmp"), NODE_ENV: "production",
       ...(process.env.EXTRA_CA_FILE ? { NODE_EXTRA_CA_CERTS: process.env.EXTRA_CA_FILE } : {}),
     },
   });
@@ -191,7 +194,7 @@ for (const id of MCP_IDS) {
       input: { socket: bridge, url: `${SUPERVISOR}/core/api/${mcp.homeAssistant(own)}`, token: process.env.SUPERVISOR_TOKEN, logLevel },
     }]);
   }
-  parts.push([id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, input: { options: own, socket, home, logLevel, bridge, onDemand } }]);
+  parts.push([id, { uid: mcp.uid, script: "worker.mjs", args: [id], home, heapMb: mcp.heapMb, input: { options: own, socket, home, logLevel, bridge, onDemand } }]);
   if (onDemand) {
     for (const [, spec] of parts) spec.sleeper = id;
     sleepers.set(id, { parts, wanted: false, ending: false });

@@ -13,6 +13,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Tweakers Pricewatch](local_mcp/mcps/pricewatch/) | yes | – | [tweakers-mcp](https://github.com/rleroi/tweakers-mcp) by Ramses Leroi | MIT |
 | [Tweakers Vraag & Aanbod](local_mcp/mcps/aanbod/) | yes | – | [tweakers-aanbod-mcp](https://github.com/frankwiersma/tweakers-aanbod-mcp) by Frank Wiersma | MIT |
 | [AutoScout24](local_mcp/mcps/autoscout24/) | yes | – | [autoscout24-mcp](https://github.com/adambenhassen/autoscout24-mcp) by Adam Benhassen | none published |
+| [Car parts and tyres](local_mcp/mcps/autoparts/) | yes | – | written for this app | MIT |
 | [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
 
 ## Install
@@ -47,6 +48,7 @@ Every Monday a [workflow](.github/workflows/check-sources.yml) compares each `so
 
 1. Make `local_mcp/mcps/<id>/` with `source.yaml`, `build.sh`, `mcp.mjs`, `README.md` and `upstream/` (licence).
 2. Add the id to `core/registry.mjs`, a build stage and a user with a new number to the `Dockerfile`, and options to `config.yaml` and `translations/`.
+   An MCP you write yourself needs no `build.sh`, `upstream/` or build stage: set `included: false` in `source.yaml` and give `mcp.mjs` a `local` module, as in [autoparts](local_mcp/mcps/autoparts/). It then runs inside its worker, which takes less memory.
 3. Extend `scripts/smoke.mjs`, raise the version and add a changelog entry.
 
 The app's own code is MIT; see [NOTICE](NOTICE) for the projects it includes.
