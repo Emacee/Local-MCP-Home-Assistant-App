@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.0
+
+Needs Local MCP Browser 0.2.0: update both.
+
+- Marktplaats and 2dehands: sign in on the app's page, in a live picture of Marktplaats' own browser, instead of copying a cookie. The session is kept in Marktplaats' own folder and renewed once a day while it is used.
+- Every MCP that uses the browser app gets a Chromium of its own, so no MCP can see another's pages or cookies.
+- Car parts: Carpardoo, Winparts, AUTODOC and Mister-Auto, each with its own option, off by default. Their robots.txt closes search to bots. The last three go through the browser app.
+
 ## 0.13.0
 
 - Chrono24: watch listings, prices, price statistics and dealer ratings, from [chrono24-mcp](https://github.com/samiashi/chrono24-mcp). It uses the new **Local MCP Browser** app, a shared browser that starts only when an MCP needs it; fill in `browser_token`. Off by default. Local MCP gets the browser's token by itself.

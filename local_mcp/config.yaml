@@ -1,5 +1,5 @@
 name: "Local MCP"
-version: "0.13.0"
+version: "0.14.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
@@ -82,6 +82,10 @@ options:
     market: "nl"
   autoparts:
     enabled: false
+    carpardoo: false
+    winparts: false
+    autodoc: false
+    mister_auto: false
   tyres:
     enabled: false
   deals:
@@ -154,6 +158,10 @@ schema:
     market: list(nl|de|at|fr|it|es|com)
   autoparts:
     enabled: bool
+    carpardoo: bool
+    winparts: bool
+    autodoc: bool
+    mister_auto: bool
   tyres:
     enabled: bool
   deals:

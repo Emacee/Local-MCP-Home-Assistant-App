@@ -3,12 +3,15 @@
 // It needs Docker and Node 22 (for its WebSocket).
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 const image = process.argv[2] ?? "local-mcp-browser:test";
 const TOKEN = "smoke0123456789abcdefghijklmnopqrstuv";
+// The key of one MCP, as Local MCP computes it (core/main.mjs).
+const key = (mcp) => `${mcp}~${createHmac("sha256", TOKEN).update(`mcp:${mcp}`).digest("hex")}`;
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "browser-smoke-"));
 fs.writeFileSync(path.join(data, "options.json"), JSON.stringify({ access_token: TOKEN, idle_minutes: 1, headless: false, log_level: "info" }));
 const name = `browser-smoke-${process.pid}`;
@@ -30,11 +33,11 @@ async function check(title, fn) {
 }
 
 /** One CDP command over the browser's WebSocket. */
-function cdp(url, method) {
+function cdp(url, method, params = {}) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url);
     ws.onerror = () => reject(new Error("WebSocket failed"));
-    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method }));
+    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
     ws.onmessage = (e) => { const msg = JSON.parse(e.data); if (msg.id === 1) { ws.close(); resolve(msg.result ?? msg.error); } };
   });
 }
@@ -45,7 +48,9 @@ try {
   await check("it starts without Chromium, and only the right token gets in", async () => {
     assert.equal((await fetch(`${base}/health`)).status, 200);
     assert.equal(chromium(), 0, "no Chromium before a request");
-    assert.equal((await fetch(`${base}/wrong${TOKEN.slice(5)}/json/version`)).status, 401);
+    assert.equal((await fetch(`${base}/chrono24~${"0".repeat(64)}/json/version`)).status, 401);
+    assert.equal((await fetch(`${base}/marktplaats~${key("chrono24").split("~")[1]}/json/version`)).status, 401, "one MCP's key is no key for another");
+    assert.equal((await fetch(`${base}/${TOKEN}/json/version`)).status, 401, "the access token itself is no key");
     assert.equal((await fetch(`${base}/json/version`)).status, 401);
     await assert.rejects(cdp(`ws://127.0.0.1:${port}/x/devtools/browser/x`, "Browser.getVersion"));
   });
@@ -57,16 +62,29 @@ try {
   });
 
   await check("a request starts Chromium, and CDP works through the gateway", async () => {
-    const res = await fetch(`${base}/${TOKEN}/json/version`);
+    const res = await fetch(`${base}/${key("chrono24")}/json/version`);
     assert.equal(res.status, 200);
     const version = await res.json();
     assert.match(version.Browser, /^Chrome\//);
-    assert.ok(version.webSocketDebuggerUrl.startsWith(`ws://127.0.0.1:${port}/${TOKEN}/devtools/browser/`), version.webSocketDebuggerUrl);
+    assert.ok(version.webSocketDebuggerUrl.startsWith(`ws://127.0.0.1:${port}/${key("chrono24")}/devtools/browser/`), version.webSocketDebuggerUrl);
     const result = await cdp(version.webSocketDebuggerUrl, "Browser.getVersion");
     assert.match(result.product, /^Chrome\//);
     assert.ok(chromium() > 0);
     const user = docker("exec", name, "sh", "-c", "ps -o user= -C chromium | sort -u");
-    assert.equal(user, "browser", "Chromium runs as its own user");
+    assert.equal(user, "1001", "Chromium runs as a user of its own");
+  });
+
+  await check("every MCP gets a Chromium of its own, as a user of its own", async () => {
+    const other = await (await fetch(`${base}/${key("marktplaats")}/json/version`)).json();
+    const mine = await (await fetch(`${base}/${key("chrono24")}/json/version`)).json();
+    assert.notEqual(new URL(other.webSocketDebuggerUrl).pathname.split("/").pop(), new URL(mine.webSocketDebuggerUrl).pathname.split("/").pop());
+    // What one opens, the other doesn't see.
+    const opened = await cdp(other.webSocketDebuggerUrl, "Target.createTarget", { url: "about:blank#marktplaats" });
+    assert.ok(opened.targetId);
+    const seen = await cdp(mine.webSocketDebuggerUrl, "Target.getTargets");
+    assert.ok(!JSON.stringify(seen).includes("#marktplaats"), "chrono24 can't see marktplaats' page");
+    const users = docker("exec", name, "sh", "-c", "ps -o user= -C chromium | sort -u").split("\n");
+    assert.deepEqual(users, ["1001", "1002"]);
   });
 
   await check("Chromium stops after idle_minutes without clients", async () => {

@@ -83,3 +83,35 @@ export const mijnautoonderdelen = (brand, number) => getPage(
     return { total: 1, offers: usable(offers, true) };
   },
 );
+
+/**
+ * Carpardoo: its search page holds the results twice: prices in the shop's
+ * analytics data, names and links in its page state. robots.txt closes
+ * /catalog/; only used when the `carpardoo` option is on.
+ */
+export const carpardoo = (number) => getPage(`https://www.carpardoo.nl/catalog/search?search=${encodeURIComponent(number)}`, ({ html }) => {
+  const data = /const unsanitizedData = '([^']*)'/.exec(html)?.[1];
+  if (!data) {
+    if (/geen (resultaten|artikelen)|0 Artikel/i.test(html)) return { total: 0, offers: [] };
+    throw changed();
+  }
+  let impressions;
+  try {
+    impressions = JSON.parse(text(data)).ecommerce?.impressions;
+  } catch {
+    throw changed();
+  }
+  if (!Array.isArray(impressions)) throw changed();
+  // "sku":"1420-46361", ... "productUrl":"\u002Fproduct\u002F1420-46361-82"
+  const urls = new Map();
+  for (const m of html.matchAll(/"sku":"([\w-]+)"[^{}]*?"productUrl":"([^"]+)"/g)) {
+    urls.set(m[1], JSON.parse(`"${m[2]}"`));
+  }
+  const offers = impressions.map((p) => ({
+    shop: "Carpardoo", name: text(p.name), brand: text(p.brand), part_number: text(p.articleNumber),
+    price: Math.round(Number(p.price) * 100) / 100, pieces: null, stock: null,
+    url: urls.has(p.id) ? `https://www.carpardoo.nl${urls.get(p.id)}` : null,
+  }));
+  const total = Number(/"resultItemCount":(\d+)/.exec(text(data))?.[1]) || offers.length;
+  return { total, offers: usable(offers, offers.length > 0) };
+});

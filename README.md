@@ -37,6 +37,7 @@ Passwords, cookies and API keys are entered in Home Assistant only. They never g
 - The process that listens on the network holds no credentials. It passes each request to one MCP over a socket that the other MCPs can't open.
 - A sign-in is valid for one address, such as `picnic/read`, and is useless on every other address.
 - Only ESPHome talks to Home Assistant itself. It gets no token: a separate process holds the token and can call nothing but the ESPHome tools.
+- An MCP that uses the browser app gets a Chromium of its own there, as a user of its own, and only the key to that one. So Chrono24's code can't see your Marktplaats session.
 - Requests are stateless: nothing is kept between requests or clients.
 
 All MCPs share one container. That is weaker than a separate app per MCP against a flaw in the Linux kernel itself.
