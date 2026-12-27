@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- Genius: songs, artists, credits, samples and annotations, from the Genius API with your own free API key (`api_key`). Off by default. Lyrics are not included; every song links to its lyrics page.
+
 ## 0.14.0
 
 Needs Local MCP Browser 0.2.0: update both.

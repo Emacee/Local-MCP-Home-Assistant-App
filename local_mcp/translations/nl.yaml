@@ -177,6 +177,15 @@ configuration:
         name: "Zoekopdrachten en advertenties volgen"
         description: "Tools om zoekopdrachten en advertenties te bewaren, op nieuwe advertenties en prijswijzigingen te controleren en weer te verwijderen, op het schrijfadres. Ze bewaren alleen iets in de map van deze MCP."
         description: "Welke IKEA wordt doorzocht als de vraag geen land of winkel noemt."
+  genius:
+    name: "Genius"
+    description: "Nummers, artiesten, credits en annotaties van Genius. Songteksten zelf niet: die staan onder licentie op genius.com; elk nummer heeft de link ernaartoe."
+    fields:
+      enabled:
+        name: "Aan"
+      api_key:
+        name: "API-sleutel"
+        description: "Gratis: maak op genius.com/api-clients een API-client aan en kopieer het 'Client Access Token'."
   esphome:
     name: "ESPHome"
     description: "Apparaten, YAML, logs en firmware van ESPHome Device Builder. Heeft in Home Assistant de integraties Model Context Protocol (met ESPHome) en Model Context Protocol Server nodig."

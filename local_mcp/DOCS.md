@@ -24,6 +24,7 @@
 | `/ikea/read/mcp` | IKEA |
 | `/airbnb/read/mcp` | Airbnb |
 | `/chrono24/read/mcp`, `/chrono24/write/mcp` | Chrono24 |
+| `/genius/read/mcp` | Genius |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
@@ -142,6 +143,8 @@ Car parts can also ask **Carpardoo**, **Winparts**, **AUTODOC** and **Mister-Aut
 **Chrono24** (`chrono24`) needs no account, but it does need the **Local MCP Browser** app, because Chrono24 answers only a real browser. Install that app from this repository and start it. Local MCP then gets the browser's token by itself and saves it in `browser_token`; the log says "Got the token of the Local MCP Browser app". The browser app gives its token only to Local MCP's own container, and only once. To pair again, clear `access_token` in the browser app and `browser_token` here, and restart both. You can also copy the token by hand. Leave `browser_url` as it is. The read address searches listings, reads watches and dealers, gives price statistics and values a collection. **Currency** sets the prices. **Follow searches and listings** (`allow_saved_searches`) adds a write address with tools that keep searches and listings in this MCP's own folder and check them for new listings and price changes. **Test Chrono24** on the app's page reads one page through the browser. If it fails with a challenge or a 403, Chrono24's bot check refused the browser from your address; try again later, or switch off `headless` in the browser app if you switched it on.
 
 The browser keeps no state of its own: every start has an empty profile. Chrono24's cookies are kept in Chrono24's own folder in Local MCP and given to the browser for each session. The browser stops after `idle_minutes` (default 3) without a connection, and then takes about 20 MB.
+
+**Genius** (`genius`) needs a free API key. Sign in at [genius.com/api-clients](https://genius.com/api-clients), create an API client (any name; the website field may be any address of yours), and copy its **Client Access Token** into `api_key`. **Test de sleutel** on the app's page shows whether Genius accepts it. The tools search songs, and give credits, album, samples, the description, the songs of an artist and the annotations of a song. They don't give full lyrics: the Genius API doesn't provide them, and lyrics are shown on genius.com under licence from their writers. Every song comes with the link to its lyrics page.
 
 **ESPHome** needs ESPHome Device Builder 2026.10 or later, added in the **Model Context Protocol** integration, and the **Model Context Protocol Server** integration. `llm_api_id` is the last part of the address `/api/mcp/<id>` in Home Assistant; the default fits the official ESPHome Device Builder app.
 
