@@ -18,10 +18,15 @@ autoscout24-mcp  Adam Benhassen
 ikea-mcp         taejin5314    MIT         https://github.com/taejin5314/ikea-mcp
 mcp-server-airbnb
                  OpenBnB       MIT         https://github.com/openbnb-org/mcp-server-airbnb
+chrono24-mcp     Sami El Achi  MIT         https://github.com/samiashi/chrono24-mcp
+
+The image of the Local MCP Browser app (browser/) installs Chromium and its
+dependencies from Debian; their licences are in /usr/share/common-licenses
+and the Debian package archive.
 
 This is an independent project. It is not affiliated with, endorsed by or
 supported by those authors, the Dutch government, Marktplaats, 2dehands,
 Adevinta, Picnic Technologies B.V., Google, Tweakers, DPG Media, AutoScout24,
 ESPHome, Motointegrator, MijnAutoOnderdelen, Autobandenmarkt, Delticom,
 BandenConcurrent, Euromaster, Luier.nl, Luieraanbieding.nl, Voordeelmuis,
-Checkjebon, IKEA or Airbnb. Names are trademarks of their owners and only say which service an MCP talks to.
+Checkjebon, IKEA, Airbnb or Chrono24. Names are trademarks of their owners and only say which service an MCP talks to.

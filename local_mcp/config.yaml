@@ -1,9 +1,9 @@
 name: "Local MCP"
-version: "0.12.0"
+version: "0.13.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
-  Tweakers, AutoScout24, car parts, tyres, deals, IKEA, Airbnb, Picnic, flight search and ESPHome.
+  Tweakers, AutoScout24, car parts, tyres, deals, IKEA, Airbnb, Chrono24, Picnic, flight search and ESPHome.
   Switch each one on in the configuration, with separate read and write
   addresses for Claude, Hermes and other MCP clients.
 url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
@@ -35,6 +35,9 @@ options:
   access_token: ""
   log_level: "info"
   idle_minutes: 10
+  # The Local MCP Browser app, for MCPs that need a real browser (Chrono24).
+  browser_url: "http://899bdc37-browser:9222"
+  browser_token: ""
   nlgov:
     enabled: true
     knmi_api_key: ""
@@ -89,6 +92,10 @@ options:
   airbnb:
     enabled: false
     ignore_robots_txt: false
+  chrono24:
+    enabled: false
+    currency: "EUR"
+    allow_saved_searches: false
   esphome:
     enabled: false
     llm_api_id: "mcp-5c53de3b_esphome"
@@ -100,6 +107,8 @@ schema:
   access_token: password?
   log_level: list(debug|info|warning|error)
   idle_minutes: int(0,1440)
+  browser_url: str?
+  browser_token: password?
   nlgov:
     enabled: bool
     knmi_api_key: password?
@@ -155,6 +164,10 @@ schema:
   airbnb:
     enabled: bool
     ignore_robots_txt: bool
+  chrono24:
+    enabled: bool
+    currency: list(EUR|USD|GBP|CHF)
+    allow_saved_searches: bool
   esphome:
     enabled: bool
     llm_api_id: match(^[A-Za-z0-9_-]+$)

@@ -177,9 +177,11 @@ fs.chmodSync(RUN, 0o711);
 
 const enabled = [];
 for (const id of MCP_IDS) {
-  const own = options[id] ?? {};
+  let own = options[id] ?? {};
   if (own.enabled !== true) continue;
   const mcp = await loadMcp(id);
+  // The shared browser (Local MCP Browser app), only for an MCP that uses it.
+  if (mcp.browser) own = { ...own, browser: { url: String(options.browser_url ?? "").trim(), token: String(options.browser_token ?? "").trim() } };
   const socket = socketDir(id, mcp.uid, FRONT_UID);
   const home = privateDir(path.join(DATA, id), mcp.uid);
   const onDemand = IDLE_MS > 0 && !mcp.keepRunning?.(own);

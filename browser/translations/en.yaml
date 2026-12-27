@@ -1,0 +1,12 @@
+configuration:
+  access_token:
+    name: "Access token"
+    description: "Copy it to browser_token in Local MCP. Empty = generated."
+  idle_minutes:
+    name: "Stop after (minutes)"
+    description: "Minutes without a connection before the browser stops and frees its memory."
+  headless:
+    name: "Without a window"
+    description: "Saves some memory, but passes fewer bot checks."
+  log_level:
+    name: "Log level"

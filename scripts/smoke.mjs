@@ -20,6 +20,7 @@ import { TOOLS as AUTOPARTS } from "../local_mcp/mcps/autoparts/mcp.mjs";
 import { TOOLS as TYRES } from "../local_mcp/mcps/tyres/mcp.mjs";
 import { TOOLS as IKEA } from "../local_mcp/mcps/ikea/mcp.mjs";
 import { TOOLS as AIRBNB } from "../local_mcp/mcps/airbnb/mcp.mjs";
+import { READ as CHRONO24_READ, WRITE as CHRONO24_WRITE } from "../local_mcp/mcps/chrono24/mcp.mjs";
 import { TOOLS as DEALS } from "../local_mcp/mcps/deals/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
 import picnicMcp, { TOOLS as PICNIC } from "../local_mcp/mcps/picnic/mcp.mjs";
@@ -28,7 +29,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", deals: "Aanbiedingen", ikea: "IKEA", airbnb: "Airbnb", esphome: "ESPHome" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", deals: "Aanbiedingen", ikea: "IKEA", airbnb: "Airbnb", chrono24: "Chrono24", esphome: "ESPHome" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +55,8 @@ const OPTIONS = {
   deals: { enabled: true },
   ikea: { enabled: true, country: "NL" },
   airbnb: { enabled: true, ignore_robots_txt: false },
+  // No browser in the test: it starts and offers its tools all the same.
+  chrono24: { enabled: true, currency: "EUR", allow_saved_searches: true },
   esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
 };
 
@@ -155,8 +158,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "deals/read", "ikea/read", "airbnb/read", "esphome/read", "esphome/write"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, bridge: 2100 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "esphome/read", "esphome/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, chrono24: 2014, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -223,6 +226,8 @@ try {
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
     for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, tyres: TYRES, deals: DEALS, ikea: IKEA, airbnb: AIRBNB })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
+    assert.deepEqual(tools["chrono24/read"], [...CHRONO24_READ].sort());
+    assert.deepEqual(tools["chrono24/write"], [...CHRONO24_WRITE].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
     assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
     const nl = tools["nlgov/read"];
@@ -286,7 +291,7 @@ try {
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
       // One process where the MCP runs inside its worker (local, or a Node source in-process).
-      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb"];
+      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb", "chrono24"];
       assert.ok(own.length >= (single.includes(name) ? 1 : 2), `${name} runs as its own user`);
       for (const p of own) {
         assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);
@@ -379,7 +384,7 @@ try {
     await until("not every MCP was tried", () => app.logs().includes("Every MCP is known"));
     await until("they don't sleep", () => awake().length === 0, 15);
     const page = app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(await r.text()))`);
-    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 8, "all but ESPHome and Picnic, which are asked for their state");
+    assert.equal(page.match(/slaapt, start bij gebruik/g)?.length, 9, "all but ESPHome and Picnic, which are asked for their state");
     assert.ok(picnicMcp.keepRunning({ email: "a", password: "b" }) && !picnicMcp.keepRunning({ email: "", password: "" }), "a Picnic login stays");
   });
   await check("a client sees the same tools while the MCP server itself keeps sleeping", async () => {

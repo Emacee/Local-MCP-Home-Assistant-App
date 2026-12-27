@@ -1,0 +1,28 @@
+name: "Local MCP Browser"
+version: "0.1.0"
+slug: "browser"
+description: >-
+  A shared web browser (Chromium) for Local MCP, for sites that only answer a
+  real browser. It starts when an MCP needs it and stops when it's idle.
+url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: services
+boot: auto
+# No ports: only other apps on Home Assistant's internal network reach it, and
+# only with the access_token.
+watchdog: "http://[HOST]:[PORT:9222]/health"
+# Only used to save the generated access_token in this app's own options.
+hassio_api: true
+options:
+  access_token: ""
+  idle_minutes: 3
+  headless: false
+  log_level: "info"
+schema:
+  access_token: password?
+  idle_minutes: int(1,60)
+  headless: bool
+  log_level: list(debug|info|warning|error)

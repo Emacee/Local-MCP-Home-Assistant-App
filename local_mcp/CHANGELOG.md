@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+
+- Chrono24: watch listings, prices, price statistics and dealer ratings, from [chrono24-mcp](https://github.com/samiashi/chrono24-mcp). It uses the new **Local MCP Browser** app, a shared browser that starts only when an MCP needs it; fill in `browser_token`. Off by default.
+
 ## 0.12.0
 
 - Less memory: NL-Gov, Picnic, IKEA and Airbnb now run inside their own worker instead of as a second Node process, and use its copy of the MCP SDK. Awake, they take 8 to 19 MB less each, about 110 MB together with everything awake. Nothing changes in what they do, or in how the MCPs are kept apart.

@@ -23,6 +23,7 @@
 | `/deals/read/mcp` | Deals |
 | `/ikea/read/mcp` | IKEA |
 | `/airbnb/read/mcp` | Airbnb |
+| `/chrono24/read/mcp`, `/chrono24/write/mcp` | Chrono24 |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
@@ -131,6 +132,10 @@ The first call to a sleeping MCP takes a few seconds longer. Clients still see a
 **IKEA** (`ikea`) needs no account. It searches products and prices and reads live stock per store from IKEA's own public APIs. **Country** sets which IKEA is searched when a question names no country or store; it is NL unless you change it. A question about a store or a place in another country uses that country. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/ikea) lists the tools.
 
 **Airbnb** (`airbnb`) needs no account. `airbnb_search` searches stays by place, dates, guests and price, and `airbnb_listing_details` reads a listing: description, amenities, house rules and location. Prices are in US dollars, from airbnb.com. Nothing can be booked. Airbnb's robots.txt disallows its search and listing pages for bots, so every question gives an error until you switch on **Ignore robots.txt** (`ignore_robots_txt`). That goes against what Airbnb asks and possibly its terms of use, and Airbnb can block your IP address; switch it on only if you accept that. An assistant can't switch it on or off itself.
+
+**Chrono24** (`chrono24`) needs no account, but it does need the **Local MCP Browser** app, because Chrono24 answers only a real browser. Install that app from this repository and start it; it generates an `access_token` in its Configuration tab. Copy it to `browser_token` here. Leave `browser_url` as it is. The read address searches listings, reads watches and dealers, gives price statistics and values a collection. **Currency** sets the prices. **Follow searches and listings** (`allow_saved_searches`) adds a write address with tools that keep searches and listings in this MCP's own folder and check them for new listings and price changes. **Test Chrono24** on the app's page reads one page through the browser. If it fails with a challenge or a 403, Chrono24's bot check refused the browser from your address; try again later, or switch off `headless` in the browser app if you switched it on.
+
+The browser keeps no state of its own: every start has an empty profile. Chrono24's cookies are kept in Chrono24's own folder in Local MCP and given to the browser for each session. The browser stops after `idle_minutes` (default 3) without a connection, and then takes about 20 MB.
 
 **ESPHome** needs ESPHome Device Builder 2026.10 or later, added in the **Model Context Protocol** integration, and the **Model Context Protocol Server** integration. `llm_api_id` is the last part of the address `/api/mcp/<id>` in Home Assistant; the default fits the official ESPHome Device Builder app.
 
