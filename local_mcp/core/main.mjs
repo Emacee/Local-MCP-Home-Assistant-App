@@ -15,7 +15,7 @@
 // socket that only the front may open, so one MCP can reach neither the files
 // nor the endpoint of another.
 import { execFileSync, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -150,8 +150,10 @@ function start(name, spec) {
     if (sleepers.get(sleeper)?.ending) return ended(sleeper);
     // A new front knows of no MCP that is awake.
     if (name === "front") for (const id of sleepers.keys()) sleep(id);
-    const wait = Date.now() - startedAt > 60_000 ? 1_000 : 10_000;
-    log("warning", "A process stopped; starting it again", { process: name, code, signal, in_ms: wait });
+    // 75: the worker asks to start again with new settings (a sign-in).
+    const wait = code === 75 ? 200 : Date.now() - startedAt > 60_000 ? 1_000 : 10_000;
+    if (code === 75) log("info", "Starting an MCP again for its new session", { process: name });
+    else log("warning", "A process stopped; starting it again", { process: name, code, signal, in_ms: wait });
     setTimeout(() => {
       if (stopping || children.has(name) || (sleeper && !sleepers.get(sleeper).wanted)) return;
       start(name, spec);
@@ -181,6 +183,10 @@ fs.rmSync(RUN, { recursive: true, force: true });
 fs.mkdirSync(RUN, { recursive: true, mode: 0o711 });
 fs.chmodSync(RUN, 0o711);
 
+// Each MCP gets a Chromium of its own in the browser app, and only the key to
+// that one; browser_token itself stays here. The browser app computes the
+// same (browser/gateway.mjs).
+const browserKey = (master, id) => (master ? `${id}~${createHmac("sha256", master).update(`mcp:${id}`).digest("hex")}` : "");
 const enabled = [];
 const browserUsers = []; // { id, own } of the MCPs that use the browser app
 for (const id of MCP_IDS) {
@@ -188,8 +194,8 @@ for (const id of MCP_IDS) {
   if (own.enabled !== true) continue;
   const mcp = await loadMcp(id);
   // The shared browser (Local MCP Browser app), only for an MCP that uses it.
-  if (mcp.browser) {
-    own = { ...own, browser: { url: String(options.browser_url ?? "").trim(), token: String(options.browser_token ?? "").trim() } };
+  if (mcp.browser === true || (typeof mcp.browser === "function" && mcp.browser(own))) {
+    own = { ...own, browser: { url: String(options.browser_url ?? "").trim(), token: browserKey(String(options.browser_token ?? "").trim(), id) } };
     browserUsers.push({ id, own });
   }
   const socket = socketDir(id, mcp.uid, FRONT_UID);
@@ -254,7 +260,7 @@ async function pairBrowser() {
       log("warning", "The browser app did not give a token", { status: res.status });
       return;
     }
-    for (const { own } of browserUsers) own.browser.token = token;
+    for (const { id, own } of browserUsers) own.browser.token = browserKey(token, id);
     try {
       await saveOptions({ browser_token: token });
       log("info", "Got the token of the Local MCP Browser app; it is in the Configuration tab (browser_token)");

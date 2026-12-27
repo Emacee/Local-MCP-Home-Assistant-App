@@ -11,7 +11,8 @@ To pair again, for example after reinstalling Local MCP, clear `access_token` he
 
 ## How it runs
 
-- Chromium starts at the first request of an MCP and stops when no MCP has been connected for `idle_minutes` (default 3). Asleep, the app takes about 20 MB; with one page open about 200–250 MB.
+- Every MCP gets a Chromium of its own, running as a user of its own. Over the browser's control protocol a program sees everything in its browser; with a browser each, one MCP can't see the pages or cookies of another, such as your Marktplaats session. Local MCP gives each MCP only the key to its own Chromium, derived from `access_token`.
+- A Chromium starts at the first request of its MCP and stops when that MCP has not been connected for `idle_minutes` (default 3). Asleep, the app takes about 20 MB; each Chromium with one page open about 200–250 MB.
 - Every start has a fresh, empty profile. Cookies belong to the MCP that uses them and are kept in that MCP's own folder in Local MCP.
 - `headless` off (the default) runs Chromium with a window on a virtual screen, which passes more bot checks. Switch it on to save some memory.
 - Chromium runs as its own user and draws without a GPU (WebGL too, with its software renderer).

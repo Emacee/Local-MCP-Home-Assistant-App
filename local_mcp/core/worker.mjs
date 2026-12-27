@@ -17,7 +17,7 @@ import { createLog, createRedact, parseSource, readStdinJson, toolTitle } from "
 const id = process.argv[2];
 const mcp = await loadMcp(id);
 const { options, socket, home, logLevel, bridge, onDemand } = await readStdinJson();
-const redact = createRedact(mcp.secrets(options));
+const redact = createRedact(mcp.secrets(options, home));
 const log = createLog(id, logLevel, redact);
 
 const folder = fileURLToPath(new URL(`../mcps/${id}/`, import.meta.url));
@@ -112,7 +112,7 @@ if (useCatalog && fs.existsSync(catalogFile)) {
 
 // Loaded only when used, to keep the other kind of worker small.
 const upstream = mcp.local
-  ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn })
+  ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn, settings: { options, home, log } })
   : mcp.entry
     ? (await import("./inprocess.mjs")).createInProcess({ ...mcp.entry(folder), env: mcp.env(options, home, bridge), home, log, redact, onConnect: learn })
     : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
@@ -195,7 +195,7 @@ for (const mode of mcp.modes(options)) {
 /* ---------------- for the status page (front only) ---------------- */
 
 const context = {
-  options, log,
+  options, log, home,
   async call(name, args = {}) {
     const result = await upstream.request({ method: "tools/call", params: { name, arguments: args } }, T.CallToolResultSchema);
     const text = redact(result.content?.find((c) => c.type === "text")?.text ?? "");
@@ -218,6 +218,7 @@ app.get("/internal/status", async (_req, res) => {
     running: upstream.running(), error, account, withheld, source,
     tools: { read: names("read"), write: names("write") },
     actions: Object.entries(mcp.actions ?? {}).map(([name, a]) => ({ name, label: a.label, input: a.input ?? null })),
+    logins: login && options.browser?.token ? login.sites() : [],
   });
 });
 app.post("/internal/start", async (_req, res) => {
@@ -234,6 +235,27 @@ app.post("/internal/action/:name", json, async (req, res) => {
     res.json({ ok: false, text: redact(err?.message ?? err) });
   }
 });
+/* ---------------- signing in in the browser (core/login.mjs) ---------------- */
+
+const login = mcp.login ? (await import("./login.mjs")).createLogin({ mcp, options, home, log }) : null;
+// After a sign-in the source needs the new cookies: main starts this worker
+// again (exit code 75, "new settings").
+const restartSoon = () => setTimeout(() => process.exit(75), 300);
+const viewRoute = (verb, handler) => app.post(`/internal/login/:site/${verb}`, json, async (req, res) => {
+  if (!login) return res.status(404).json({ ok: false, text: "Geen inloggen voor deze MCP" });
+  try {
+    res.json({ ok: true, ...(await handler(req.params.site, req.body ?? {})) });
+  } catch (err) {
+    res.json({ ok: false, text: redact(err?.message ?? err) });
+  }
+});
+viewRoute("start", async (site) => { await login.start(site); return {}; });
+viewRoute("frame", (site) => login.frame(site));
+viewRoute("input", async (site, body) => { await login.input(site, body.event); return {}; });
+viewRoute("finish", async (site) => { const text = await login.finish(site); restartSoon(); return { text }; });
+viewRoute("cancel", async () => { await login.cancel(); return {}; });
+viewRoute("forget", async (site) => { const text = login.forget(site); restartSoon(); return { text }; });
+
 app.use((_req, res) => res.status(404).json({ error: "not_found" }));
 app.use((err, _req, res, _next) => {
   if (res.headersSent) return res.end();
@@ -250,6 +272,11 @@ const listener = app.listen(socket, (err) => {
   fs.chmodSync(socket, 0o660); // group = front, from the folder's setgid bit
 });
 if (!onDemand) upstream.connect().catch(() => undefined);
+// Renews kept sessions now and then, while the MCP is in use.
+if (login && options.browser?.token) {
+  setTimeout(() => login.refresh(), 10_000).unref();
+  setInterval(() => login.refresh(), 6 * 60 * 60_000).unref();
+}
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, async () => {

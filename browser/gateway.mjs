@@ -2,13 +2,17 @@
 // Chrome DevTools Protocol (CDP) that Playwright's connectOverCDP uses:
 //   GET  /health                          for the Supervisor's watchdog
 //   POST /pair                            gives the token to Local MCP, once
-//   GET  /<token>/json/version            starts Chromium if needed
-//   WS   /<token>/devtools/browser/<id>   the connection itself
-// Chromium starts at the first request and stops when no client has been
-// connected for idle_minutes. It runs as its own user, with a fresh profile
-// every time: cookies and other state belong to the MCPs, not to this app.
+//   GET  /<mcp>~<key>/json/version            starts that MCP's Chromium
+//   WS   /<mcp>~<key>/devtools/browser/<id>   the connection itself
+// Every MCP gets a Chromium of its own, as a user of its own, so that one MCP
+// can never see the pages or cookies of another (over CDP a client controls
+// its whole browser). <key> is HMAC-SHA256(access_token, "mcp:" + <mcp>):
+// Local MCP holds the access_token and gives each MCP only its own key.
+// A Chromium starts at the first request and stops when its MCP has not been
+// connected for idle_minutes. Every start has a fresh profile: cookies and
+// other state belong to the MCPs, not to this app.
 import { spawn } from "node:child_process";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import dns from "node:dns/promises";
 import fs from "node:fs";
 import http from "node:http";
@@ -18,8 +22,11 @@ import path from "node:path";
 
 const DATA = process.env.DATA_DIR ?? "/data";
 const PORT = Number(process.env.PORT ?? 9222);
-const CDP_PORT = PORT + 1; // Chromium's own port, on 127.0.0.1 only
+// Chromium's own ports, on 127.0.0.1 only: one per MCP from here.
+const CDP_BASE = PORT + 100;
+const MAX_BROWSERS = 8;
 const SUPERVISOR = process.env.SUPERVISOR_API ?? "http://supervisor";
+// A user per browser: 1001, 1002, ...
 const BROWSER_UID = 1000;
 
 const options = JSON.parse(fs.readFileSync(path.join(DATA, "options.json"), "utf8"));
@@ -62,15 +69,18 @@ async function ensureAccessToken() {
 }
 
 const token = await ensureAccessToken();
-const tokenBytes = Buffer.from(token);
 
-/** The path without its token, or null when the token is wrong. */
+/** The key of one MCP; Local MCP computes the same (core/main.mjs). */
+export const keyFor = (master, mcp) => createHmac("sha256", master).update(`mcp:${mcp}`).digest("hex");
+
+/** { mcp, rest } for a path with a valid key, or null. */
 function authorized(url) {
-  const match = /^\/([^/?]+)(\/.*)?$/.exec(url ?? "");
+  const match = /^\/([a-z0-9_]{1,32})~([0-9a-f]{64})(\/.*)?$/.exec(url ?? "");
   if (!match) return null;
-  const given = Buffer.from(decodeURIComponent(match[1]));
-  if (given.length !== tokenBytes.length || !timingSafeEqual(given, tokenBytes)) return null;
-  return match[2] ?? "/";
+  const given = Buffer.from(match[2]);
+  const wanted = Buffer.from(keyFor(token, match[1]));
+  if (!timingSafeEqual(given, wanted)) return null;
+  return { mcp: match[1], rest: match[3] ?? "/" };
 }
 
 /* ---------------- pairing ---------------- */
@@ -99,92 +109,117 @@ async function pair(req, res) {
 
 /* ---------------- Chromium ---------------- */
 
-let browser = null; // { chromium, xvfb, profile, ready }
-let clients = 0;
-let idleTimer = null;
+const browsers = new Map(); // mcp → { slot, chromium, xvfb, profile, ready, clients, idleTimer, stopping }
+const slots = new Map(); // mcp → number, kept while the gateway runs
+const exiting = new Map(); // mcp → promise: a Chromium still stopping, on the port the next one needs
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function cdpVersion() {
-  const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`, { signal: AbortSignal.timeout(2_000) });
+async function cdpVersion(port) {
+  const res = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(2_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
-function startBrowser() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "chromium-"));
-  fs.chownSync(profile, BROWSER_UID, BROWSER_UID);
+function slotOf(mcp) {
+  if (!slots.has(mcp)) {
+    if (slots.size >= MAX_BROWSERS) throw new Error("too many MCPs use the browser");
+    slots.set(mcp, slots.size + 1);
+  }
+  return slots.get(mcp);
+}
+
+function startBrowser(mcp) {
+  const slot = slotOf(mcp);
+  const uid = BROWSER_UID + slot;
+  const port = CDP_BASE + slot;
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), `chromium-${mcp}-`));
+  fs.chownSync(profile, uid, uid);
+  fs.chmodSync(profile, 0o700);
   const env = { PATH: process.env.PATH, HOME: profile, LANG: "en_US.UTF-8" };
   let xvfb = null;
   if (!options.headless) {
     // A virtual screen: a browser with a window passes more bot checks than
     // a headless one.
-    xvfb = spawn("Xvfb", [":99", "-screen", "0", "1440x900x24", "-nolisten", "tcp"], { uid: BROWSER_UID, gid: BROWSER_UID, stdio: "ignore", env });
-    env.DISPLAY = ":99";
+    const display = `:${100 + slot}`;
+    xvfb = spawn("Xvfb", [display, "-screen", "0", "1440x900x24", "-nolisten", "tcp"], { uid, gid: uid, stdio: "ignore", env });
+    env.DISPLAY = display;
   }
   const args = [
-    `--remote-debugging-port=${CDP_PORT}`,
+    `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1",
     `--user-data-dir=${profile}`,
     ...(options.headless ? ["--headless=new"] : []),
     // A container has no user namespaces for Chromium's sandbox; Chromium
-    // runs as its own user instead.
+    // runs as a user of its own instead.
     "--no-sandbox",
     "--no-first-run", "--no-default-browser-check", "--disable-dev-shm-usage",
     // No GPU: Chromium's own software renderer, so pages still see WebGL.
     "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
     "--disable-extensions", "--disable-sync", "--disable-background-networking",
     "--disable-component-update", "--metrics-recording-only", "--mute-audio", "--password-store=basic",
-    "--disable-blink-features=AutomationControlled", "--window-size=1440,900", "--lang=en-US",
+    "--disable-blink-features=AutomationControlled", "--window-size=1440,900", "--lang=nl-NL,nl,en-US,en",
     // Memory: fewer renderer processes, and a cap on each page's JavaScript heap.
     "--renderer-process-limit=2", "--js-flags=--max-old-space-size=256",
     "about:blank",
   ];
-  const chromium = spawn("chromium", args, { uid: BROWSER_UID, gid: BROWSER_UID, stdio: ["ignore", "ignore", "pipe"], env });
+  const chromium = spawn("chromium", args, { uid, gid: uid, stdio: ["ignore", "ignore", "pipe"], env });
   chromium.stderr.on("data", (chunk) => {
-    for (const line of String(chunk).split("\n")) if (line.trim()) log("debug", "chromium", { line });
+    for (const line of String(chunk).split("\n")) if (line.trim()) log("debug", "chromium", { mcp, line });
   });
-  const current = { chromium, xvfb, profile };
+  const current = { mcp, port, chromium, xvfb, profile, clients: 0, idleTimer: null, stopping: false };
+  let exited;
+  exiting.set(mcp, new Promise((resolve) => { exited = resolve; }));
   chromium.on("exit", (code, signal) => {
+    exited();
     xvfb?.kill();
+    clearTimeout(current.idleTimer);
     fs.rmSync(profile, { recursive: true, force: true });
-    if (browser === current) {
-      browser = null;
-      if (!current.stopping) log("warning", "Chromium stopped", { code, signal });
+    if (browsers.get(mcp) === current) {
+      browsers.delete(mcp);
+      if (!current.stopping) log("warning", "Chromium stopped", { mcp, code, signal });
     }
   });
   current.ready = (async () => {
     for (let i = 0; i < 100; i++) {
       if (chromium.exitCode !== null) throw new Error("Chromium did not start");
-      try { return await cdpVersion(); } catch { await sleep(200); }
+      try { return await cdpVersion(port); } catch { await sleep(200); }
     }
     throw new Error("Chromium did not answer within 20 seconds");
   })();
-  current.ready.then((v) => log("info", "Chromium started", { version: v.Browser }), (err) => {
-    log("error", "Could not start Chromium", { err: String(err) });
-    stopBrowser();
+  current.ready.then((v) => log("info", "Chromium started", { mcp, version: v.Browser }), (err) => {
+    log("error", "Could not start Chromium", { mcp, err: String(err) });
+    stopBrowser(current, "failed");
   });
   return current;
 }
 
-function stopBrowser() {
-  const current = browser;
-  if (!current) return;
+function stopBrowser(current, why) {
+  if (!current || current.stopping) return;
   current.stopping = true;
-  browser = null;
+  if (browsers.get(current.mcp) === current) browsers.delete(current.mcp);
   current.chromium.kill("SIGTERM");
   setTimeout(() => current.chromium.kill("SIGKILL"), 5_000).unref();
-  log("info", "Chromium stopped: idle");
+  if (why === "idle") log("info", "Chromium stopped: idle", { mcp: current.mcp });
 }
 
-async function ensureBrowser() {
-  clearTimeout(idleTimer);
-  browser ??= startBrowser();
-  await browser.ready;
+async function ensureBrowser(mcp) {
+  let current = browsers.get(mcp);
+  if (!current) {
+    await exiting.get(mcp);
+    current = browsers.get(mcp); // another request may have started it meanwhile
+  }
+  if (!current) {
+    current = startBrowser(mcp);
+    browsers.set(mcp, current);
+  }
+  clearTimeout(current.idleTimer);
+  await current.ready;
+  return current;
 }
 
-function scheduleIdle() {
-  clearTimeout(idleTimer);
-  if (clients === 0 && browser) idleTimer = setTimeout(stopBrowser, idleMs);
+function scheduleIdle(current) {
+  clearTimeout(current.idleTimer);
+  if (current.clients === 0 && !current.stopping) current.idleTimer = setTimeout(() => stopBrowser(current, "idle"), idleMs);
 }
 
 /* ---------------- HTTP and WebSocket ---------------- */
@@ -192,43 +227,45 @@ function scheduleIdle() {
 const server = http.createServer(async (req, res) => {
   if (req.url === "/health") return res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
   if (req.url === "/pair" && req.method === "POST") return pair(req, res);
-  const rest = authorized(req.url);
-  if (rest === null) return res.writeHead(401).end();
-  if (req.method !== "GET" || !/^\/json\/version\/?$/.test(rest)) return res.writeHead(404).end();
+  const auth = authorized(req.url);
+  if (auth === null) return res.writeHead(401).end();
+  if (req.method !== "GET" || !/^\/json\/version\/?$/.test(auth.rest)) return res.writeHead(404).end();
   try {
-    await ensureBrowser();
-    const version = await cdpVersion();
+    const current = await ensureBrowser(auth.mcp);
+    const version = await cdpVersion(current.port);
     const id = new URL(version.webSocketDebuggerUrl).pathname;
-    version.webSocketDebuggerUrl = `ws://${req.headers.host}/${encodeURIComponent(token)}${id}`;
+    version.webSocketDebuggerUrl = `ws://${req.headers.host}${req.url.replace(/\/json\/version\/?$/, "")}${id}`;
     res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(version));
-    scheduleIdle(); // a client that asks but never connects
+    scheduleIdle(current); // a client that asks but never connects
   } catch (err) {
     res.writeHead(503, { "Content-Type": "application/json" }).end(JSON.stringify({ error: String(err.message ?? err) }));
   }
 });
 
 server.on("upgrade", async (req, socket, head) => {
-  const rest = authorized(req.url);
-  if (rest === null || !rest.startsWith("/devtools/")) {
+  const auth = authorized(req.url);
+  if (auth === null || !auth.rest.startsWith("/devtools/")) {
     socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n");
     return;
   }
-  clients++;
-  let counted = true;
-  const done = () => { if (counted) { counted = false; clients--; scheduleIdle(); } };
-  socket.on("close", done);
-  socket.on("error", done);
+  const rest = auth.rest;
+  let current;
   try {
-    await ensureBrowser();
+    current = await ensureBrowser(auth.mcp);
   } catch {
     socket.end("HTTP/1.1 503 Service Unavailable\r\n\r\n");
     return;
   }
-  const upstream = net.connect(CDP_PORT, "127.0.0.1", () => {
+  current.clients++;
+  let counted = true;
+  const done = () => { if (counted) { counted = false; current.clients--; scheduleIdle(current); } };
+  socket.on("close", done);
+  socket.on("error", done);
+  const upstream = net.connect(current.port, "127.0.0.1", () => {
     const headers = Object.entries(req.headers)
       .filter(([name]) => name !== "host")
       .map(([name, value]) => `${name}: ${value}`).join("\r\n");
-    upstream.write(`GET ${rest} HTTP/1.1\r\nhost: 127.0.0.1:${CDP_PORT}\r\n${headers}\r\n\r\n`);
+    upstream.write(`GET ${rest} HTTP/1.1\r\nhost: 127.0.0.1:${current.port}\r\n${headers}\r\n\r\n`);
     if (head?.length) upstream.write(head);
     upstream.pipe(socket);
     socket.pipe(upstream);
@@ -242,7 +279,7 @@ server.listen(PORT, () => log("info", "Waiting for MCPs", { port: PORT, idle_min
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, () => {
-    if (browser) { browser.stopping = true; browser.chromium.kill("SIGTERM"); browser.xvfb?.kill(); }
+    for (const current of browsers.values()) { current.stopping = true; current.chromium.kill("SIGTERM"); current.xvfb?.kill(); }
     server.close();
     setTimeout(() => process.exit(0), 1_000).unref();
   });

@@ -1,7 +1,17 @@
-// The two tools, in the form core/local.mjs expects.
-import { mijnautoonderdelen, motointegrator, norm } from "./shops.mjs";
+// The tool, in the form core/local.mjs expects.
+import { BROWSER_SHOPS, searchBrowserShops } from "./browser-shops.mjs";
+import { carpardoo, mijnautoonderdelen, motointegrator, norm } from "./shops.mjs";
 
-export const version = "1.0.0";
+export const version = "1.1.0";
+
+// Which shops are on, and the browser for some of them; from the worker.
+let settings = { options: {} };
+export function configure(given) { settings = given ?? settings; }
+const optional = () => [
+  ...(settings.options?.carpardoo === true ? ["Carpardoo"] : []),
+  ...BROWSER_SHOPS.filter((s) => settings.options?.[s.option] === true).map((s) => s.shop),
+];
+const shopList = () => ["Motointegrator", "MijnAutoOnderdelen", ...optional()].join(", ");
 export const instructions = `Prices of Dutch web shops for car parts (search_part), read live from their public pages. Tyres are in the separate Banden MCP.
 A part is searched by part number: the maker's number or the car maker's OE number. First find that number for the car; these tools don't know which part fits which car.
 Prices include VAT. Shipping is not included. Always give the link of an offer, and tell the user when a shop could not be read.`;
@@ -13,7 +23,9 @@ export const tools = [
   {
     name: "search_part",
     title: "Search part by number",
-    description: "Compares prices of a car part at Motointegrator and MijnAutoOnderdelen by part number. `exact` holds this very part, `alternatives` parts of other makers that Motointegrator lists for the same number.",
+    get description() {
+      return `Compares prices of a car part by part number at ${shopList()}. \`exact\` holds this very part, \`alternatives\` parts of other makers that the shops list for the same number.${optional().some((s) => s !== "Carpardoo") ? " Shops read through a browser take up to a minute." : ""}`;
+    },
     inputSchema: {
       type: "object", required: ["part_number"], additionalProperties: false,
       properties: {
@@ -37,10 +49,16 @@ async function searchPart(args) {
   const number = clean(args.part_number);
   const brand = clean(args.brand);
   if (norm(number).length < 3) throw new Error("part_number is too short");
-  const moto = await ask("Motointegrator", motointegrator(number));
-  const isExact = (o) => norm(o.part_number) === norm(number) && (!brand || norm(o.brand) === norm(brand));
-  const exact = moto.offers.filter(isExact);
-  const alternatives = moto.offers.filter((o) => !isExact(o)).sort(byPrice);
+  // The shops read through a browser start at once and take longest.
+  const viaBrowser = searchBrowserShops(settings, number);
+  const [moto, carp] = await Promise.all([
+    ask("Motointegrator", motointegrator(number)),
+    settings.options?.carpardoo === true ? ask("Carpardoo", carpardoo(number)) : null,
+  ]);
+  const isExact = (o) => (o.part_number ? norm(o.part_number) === norm(number) : o.exact === true) && (!brand || !o.brand || norm(o.brand) === norm(brand));
+  const found = [...moto.offers, ...(carp?.offers ?? [])];
+  const exact = found.filter(isExact);
+  const alternatives = found.filter((o) => !isExact(o)).sort(byPrice);
 
   // MijnAutoOnderdelen needs the brand too; take it from what was found.
   const wanted = new Map();
@@ -51,6 +69,11 @@ async function searchPart(args) {
   const answers = await Promise.all([...wanted.values()].map(async (w) => ({ ...w, ...(await ask("MijnAutoOnderdelen", mijnautoonderdelen(w.brand, w.number))) })));
   for (const a of answers) a.kind.push(...a.offers);
   const failed = answers.find((a) => a.error);
+  const browserAnswers = await viaBrowser;
+  for (const a of browserAnswers) {
+    for (const o of a.offers) (isExact(o) ? exact : alternatives).push(o);
+  }
+  for (const list of [exact, alternatives]) for (const o of list) delete o.exact;
   return {
     part_number: number,
     exact: exact.sort(byPrice),
@@ -60,6 +83,8 @@ async function searchPart(args) {
       !answers.length ? { shop: "MijnAutoOnderdelen", note: "not searched: give the brand of the part" }
         : failed ? { shop: "MijnAutoOnderdelen", error: failed.error }
           : { shop: "MijnAutoOnderdelen", found: answers.reduce((sum, a) => sum + a.total, 0) },
+      ...(carp ? [report(carp)] : []),
+      ...browserAnswers.map(report),
     ],
     note: "Per listed item, incl. VAT, excl. shipping. Check on the shop's page whether the part fits the car and how many pieces the price is for (brake discs are often sold in pairs).",
   };
@@ -76,6 +101,8 @@ export async function testShops() {
   const answers = await Promise.all([
     ask("Motointegrator", motointegrator("08.7165.11")),
     ask("MijnAutoOnderdelen", mijnautoonderdelen("Brembo", "08.7165.11")),
+    ...(settings.options?.carpardoo === true ? [ask("Carpardoo", carpardoo("08.7165.11"))] : []),
   ]);
+  answers.push(...await searchBrowserShops(settings, "08.7165.11"));
   return answers.map((a) => `${a.shop}: ${a.error ?? (a.offers.length ? `werkt (${a.offers.length})` : "niets gevonden")}`).join("; ");
 }

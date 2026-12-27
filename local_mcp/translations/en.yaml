@@ -120,10 +120,22 @@ configuration:
         description: "Which AutoScout24 site to search; com is the international one."
   autoparts:
     name: "Car parts"
-    description: "Compare part prices by part number at Motointegrator and MijnAutoOnderdelen. No account needed."
+    description: "Compare part prices by part number at Motointegrator and MijnAutoOnderdelen, and optionally Carpardoo, Winparts, AUTODOC and Mister-Auto. No account needed."
     fields:
       enabled:
         name: "On"
+      carpardoo:
+        name: "Carpardoo (ignore robots.txt)"
+        description: "Carpardoo's robots.txt disallows search by bots. Switching this on goes against that and possibly their terms; the shop can block your IP address."
+      winparts:
+        name: "Winparts (ignore robots.txt, browser)"
+        description: "Through the Local MCP Browser app. Winparts' robots.txt disallows search by bots and the site keeps them out with a check; switching this on goes against that."
+      autodoc:
+        name: "AUTODOC (ignore robots.txt, browser)"
+        description: "Through the Local MCP Browser app. AUTODOC's robots.txt disallows search by bots and the site refuses them; switching this on goes against that."
+      mister_auto:
+        name: "Mister-Auto (ignore robots.txt, browser)"
+        description: "Through the Local MCP Browser app. Mister-Auto's robots.txt disallows search by bots; switching this on goes against that."
   tyres:
     name: "Tyres"
     description: "Compare tyre prices by size and season at Autobandenmarkt, BandenConcurrent and Euromaster. No account needed."

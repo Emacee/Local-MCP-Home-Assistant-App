@@ -58,3 +58,29 @@ test("input", async () => {
   assert.deepEqual(tools.map((t) => t.name), ["search_part"]);
   assert.ok(tools.every((t) => t.inputSchema.additionalProperties === false));
 });
+
+// Carpardoo: prices in its analytics data, links in its page state (December 2026).
+const carpPage = () => {
+  const data = { ecommerce: { currencyCode: "EUR", impressions: [
+    { id: "1420-46361", articleNumber: "09.9999.11", name: "Remschijf COATED DISC LINE", price: 18.13, brand: "BREMBO" },
+    { id: "1420-185795", articleNumber: "10211002", name: "Remschijf", price: 12.9, brand: "F.BECKER" },
+  ] }, page: { event: "page", resultItemCount: 97 } };
+  const quoted = JSON.stringify(data).replace(/"/g, "&quot;");
+  return { body: `<script> const unsanitizedData = '${quoted}'; </script><script>window.__INITIAL_STATE__={"a":{"productId":"1420-46361-82","sku":"1420-46361","displaySku":"09.9999.11","name":"Remschijf","productUrl":"\\u002Fproduct\\u002F1420-46361-82","brandName":"BREMBO"},"b":{"sku":"1420-185795","productUrl":"\\u002Fproduct\\u002F1420-185795-82"}}</script>` };
+};
+
+test("Carpardoo is asked only when its option is on, and read from its data", async () => {
+  const { configure } = await import("../local_mcp/mcps/autoparts/server.mjs");
+  pages = [["motointegrator", moto()], ["carpardoo.nl/catalog/search", carpPage()]];
+  configure({ options: {} });
+  await run("search_part", { part_number: "09.9999.12" });
+  assert.ok(!asked.some((u) => u.includes("carpardoo")), "off by default");
+  configure({ options: { carpardoo: true } });
+  const r = await run("search_part", { part_number: "09.9999.11" });
+  assert.deepEqual(r.exact.map((o) => [o.shop, o.brand, o.price, o.url]), [["Carpardoo", "BREMBO", 18.13, "https://www.carpardoo.nl/product/1420-46361-82"]]);
+  assert.deepEqual(r.alternatives.map((o) => [o.brand, o.part_number]), [["F.BECKER", "10211002"]]);
+  assert.deepEqual(r.shops.find((s) => s.shop === "Carpardoo"), { shop: "Carpardoo", found: 97 });
+  const { tools: listed } = await import("../local_mcp/mcps/autoparts/server.mjs");
+  assert.match(JSON.parse(JSON.stringify(listed))[0].description, /Carpardoo/);
+  configure({ options: {} });
+});

@@ -120,10 +120,22 @@ configuration:
         description: "Welke AutoScout24-site wordt doorzocht; com is de internationale."
   autoparts:
     name: "Auto-onderdelen"
-    description: "Prijzen van onderdelen vergelijken op onderdeelnummer bij Motointegrator en MijnAutoOnderdelen. Geen account nodig."
+    description: "Prijzen van onderdelen vergelijken op onderdeelnummer bij Motointegrator en MijnAutoOnderdelen, en naar keuze Carpardoo, Winparts, AUTODOC en Mister-Auto. Geen account nodig."
     fields:
       enabled:
         name: "Aan"
+      carpardoo:
+        name: "Carpardoo (robots.txt negeren)"
+        description: "Carpardoo's robots.txt verbiedt zoeken door bots. Aanzetten gaat daartegen in en mogelijk tegen hun voorwaarden; de winkel kan je IP-adres blokkeren."
+      winparts:
+        name: "Winparts (robots.txt negeren, browser)"
+        description: "Via de app Local MCP Browser. Winparts' robots.txt verbiedt zoeken door bots en de site weert ze met een controle; aanzetten gaat daartegen in."
+      autodoc:
+        name: "AUTODOC (robots.txt negeren, browser)"
+        description: "Via de app Local MCP Browser. AUTODOC's robots.txt verbiedt zoeken door bots en de site weigert ze; aanzetten gaat daartegen in."
+      mister_auto:
+        name: "Mister-Auto (robots.txt negeren, browser)"
+        description: "Via de app Local MCP Browser. Mister-Auto's robots.txt verbiedt zoeken door bots; aanzetten gaat daartegen in."
   tyres:
     name: "Autobanden"
     description: "Bandenprijzen vergelijken op maat en seizoen bij Autobandenmarkt, BandenConcurrent en Euromaster. Geen account nodig."

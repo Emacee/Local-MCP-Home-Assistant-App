@@ -1,9 +1,10 @@
 // The counterpart of upstream.mjs for an MCP that is written for this app. It
 // runs inside its worker instead of as a second process, which saves the
 // memory of that process. The module exports version, instructions, tools and
-// call(name, args).
-export async function createLocal({ load, onConnect }) {
+// call(name, args), and may export configure({ options, home, log }).
+export async function createLocal({ load, onConnect, settings }) {
   const server = await load();
+  await server.configure?.(settings);
   const client = {
     getServerVersion: () => ({ version: server.version }),
     getServerCapabilities: () => ({ tools: {} }),
