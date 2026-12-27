@@ -72,7 +72,7 @@ RUN for i in 1 2 3 4; do \
       echo "Attempt $i failed; retrying"; sleep 3; \
     done; exit 1
 # One user per process; the numbers are also in core/main.mjs and mcp.mjs.
-RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006 esphome:2007 autoscout24:2008 autoparts:2009 deals:2010 tyres:2011 ikea:2012 airbnb:2013 chrono24:2014 bridge:2100; do \
+RUN for u in front:2000 nlgov:2001 marktplaats:2002 picnic:2003 fli:2004 pricewatch:2005 aanbod:2006 esphome:2007 autoscout24:2008 autoparts:2009 deals:2010 tyres:2011 ikea:2012 airbnb:2013 chrono24:2014 genius:2015 bridge:2100; do \
       addgroup -S -g "${u#*:}" "mcp-${u%:*}" && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u "${u#*:}" -G "mcp-${u%:*}" "mcp-${u%:*}"; \
     done
 COPY --from=core /app/node_modules /app/node_modules

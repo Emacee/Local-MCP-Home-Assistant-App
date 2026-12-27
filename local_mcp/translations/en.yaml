@@ -177,6 +177,15 @@ configuration:
       allow_saved_searches:
         name: "Follow searches and listings"
         description: "Tools to keep searches and listings, check them for new listings and price changes, and delete them again, on the write address. They only store something in this MCP's own folder."
+  genius:
+    name: "Genius"
+    description: "Songs, artists, credits and annotations from Genius. Not the lyrics themselves: they are licensed on genius.com; every song has the link to them."
+    fields:
+      enabled:
+        name: "On"
+      api_key:
+        name: "API key"
+        description: "Free: create an API client at genius.com/api-clients and copy its 'Client Access Token'."
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

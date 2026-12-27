@@ -1,0 +1,8 @@
+# Written for this app: there is no other source to build or to check weekly.
+# Its tools follow genius-mcp by jchoi2x (https://github.com/jchoi2x/genius-mcp),
+# which publishes no licence, so none of its code is used.
+name: genius
+author: Emacee
+repo: https://github.com/Emacee/Local-MCP-Home-Assistant-App
+license: MIT
+included: false
