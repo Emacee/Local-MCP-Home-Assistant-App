@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: chrono24-mcp
+author: Sami El Achi
+repo: https://github.com/samiashi/chrono24-mcp
+branch: main
+commit: 02f5214d52d052d56c8b463cb41cebec7bab1c68
+version: 0.6.1
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "src package.json package-lock.json tsconfig.json"

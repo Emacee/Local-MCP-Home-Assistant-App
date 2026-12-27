@@ -10,6 +10,12 @@ configuration:
   idle_minutes:
     name: "Sleep after (minutes)"
     description: "An MCP that isn't used stops and frees its memory; it starts again by itself. 0 = always running."
+  browser_url:
+    name: "Browser address"
+    description: "Of the Local MCP Browser app, for MCPs that need a real browser (Chrono24). Usually leave it as it is."
+  browser_token:
+    name: "Browser token"
+    description: "Filled in by itself from the Local MCP Browser app. Clear it to fetch it again."
   nlgov:
     name: "NL-Gov"
     description: "Dutch government open data. Works without keys; a key adds tools."
@@ -148,6 +154,17 @@ configuration:
       ignore_robots_txt:
         name: "Ignore robots.txt"
         description: "Needed to search. This goes against what Airbnb asks and possibly its terms; Airbnb can block your IP address."
+  chrono24:
+    name: "Chrono24"
+    description: "Search watches, prices and price statistics, dealers and their ratings. No account needed. Needs the Local MCP Browser app."
+    fields:
+      enabled:
+        name: "On"
+      currency:
+        name: "Currency"
+      allow_saved_searches:
+        name: "Follow searches and listings"
+        description: "Tools to keep searches and listings, check them for new listings and price changes, and delete them again, on the write address. They only store something in this MCP's own folder."
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

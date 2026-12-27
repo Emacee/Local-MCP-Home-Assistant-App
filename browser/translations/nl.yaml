@@ -1,0 +1,12 @@
+configuration:
+  access_token:
+    name: "Toegangstoken"
+    description: "Local MCP haalt het zelf op, één keer. Leeg = wordt gegenereerd."
+  idle_minutes:
+    name: "Stoppen na (minuten)"
+    description: "Minuten zonder verbinding voordat de browser stopt en zijn geheugen vrijgeeft."
+  headless:
+    name: "Zonder venster"
+    description: "Scheelt wat geheugen, maar komt door minder botcontroles."
+  log_level:
+    name: "Logniveau"

@@ -10,6 +10,12 @@ configuration:
   idle_minutes:
     name: "Slapen na (minuten)"
     description: "Een MCP die niet wordt gebruikt stopt en geeft zijn geheugen vrij; hij start vanzelf weer. 0 = altijd aan."
+  browser_url:
+    name: "Adres van de browser"
+    description: "Van de app Local MCP Browser, voor MCP's die een echte browser nodig hebben (Chrono24). Meestal ongewijzigd laten."
+  browser_token:
+    name: "Token van de browser"
+    description: "Wordt vanzelf ingevuld vanuit de app Local MCP Browser. Maak leeg om het opnieuw op te halen."
   nlgov:
     name: "NL-Gov"
     description: "Open data van de overheid. Werkt zonder sleutels; een ingevulde sleutel voegt tools toe."
@@ -147,6 +153,17 @@ configuration:
       ignore_robots_txt:
         name: "Robots.txt negeren"
         description: "Nodig om te kunnen zoeken. Dit gaat in tegen wat Airbnb aangeeft en mogelijk tegen hun voorwaarden; Airbnb kan je IP-adres blokkeren."
+  chrono24:
+    name: "Chrono24"
+    description: "Horloges zoeken, prijzen en prijsstatistieken, dealers en hun beoordelingen. Geen account nodig. Heeft de app Local MCP Browser nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      currency:
+        name: "Valuta"
+      allow_saved_searches:
+        name: "Zoekopdrachten en advertenties volgen"
+        description: "Tools om zoekopdrachten en advertenties te bewaren, op nieuwe advertenties en prijswijzigingen te controleren en weer te verwijderen, op het schrijfadres. Ze bewaren alleen iets in de map van deze MCP."
         description: "Welke IKEA wordt doorzocht als de vraag geen land of winkel noemt."
   esphome:
     name: "ESPHome"

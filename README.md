@@ -18,6 +18,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Deals](local_mcp/mcps/deals/) | yes | – | written for this app, prices from [Checkjebon](https://github.com/supermarkt/checkjebon) | MIT |
 | [IKEA](local_mcp/mcps/ikea/) | yes | – | [ikea-mcp](https://github.com/taejin5314/ikea-mcp) by taejin5314 | MIT |
 | [Airbnb](local_mcp/mcps/airbnb/) | yes | – | [mcp-server-airbnb](https://github.com/openbnb-org/mcp-server-airbnb) by OpenBnB | MIT |
+| [Chrono24](local_mcp/mcps/chrono24/) | yes | optional | [chrono24-mcp](https://github.com/samiashi/chrono24-mcp) by Sami El Achi; needs the browser app | MIT |
 | [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
 
 ## Install
@@ -25,6 +26,8 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 1. In Home Assistant, open **Settings → Apps → App store → ⋮ → Repositories** and add `https://github.com/Emacee/Local-MCP-Home-Assistant-App`.
 2. Install **Local MCP**, switch on the MCPs you want in the **Configuration** tab, and start the app.
 3. Connect a client as described in [DOCS.md](local_mcp/DOCS.md). It includes a complete example of a public address with Cloudflare Zero Trust.
+
+Chrono24 only answers a real browser. For it, also install and start **Local MCP Browser** from the same repository; Local MCP gets the browser's token by itself. The browser starts when an MCP needs it and stops after a few idle minutes. See [browser](browser/).
 
 Passwords, cookies and API keys are entered in Home Assistant only. They never go into this repository, an issue or a pull request.
 
