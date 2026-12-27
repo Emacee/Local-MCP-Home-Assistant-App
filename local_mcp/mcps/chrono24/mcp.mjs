@@ -61,5 +61,5 @@ export default {
   },
   status: ({ options }) => [options.browser?.token
     ? { state: "ok", text: "gebruikt de browser van Local MCP Browser" }
-    : { state: "warn", text: "vul browser_token in (uit de app Local MCP Browser)" }],
+    : { state: "warn", text: "nog geen browser: installeer en start de app Local MCP Browser" }],
 };

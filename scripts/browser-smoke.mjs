@@ -50,6 +50,12 @@ try {
     await assert.rejects(cdp(`ws://127.0.0.1:${port}/x/devtools/browser/x`, "Browser.getVersion"));
   });
 
+  await check("only Local MCP's own container can pair", async () => {
+    assert.equal((await fetch(`${base}/pair`, { method: "POST" })).status, 403);
+    assert.equal((await fetch(`${base}/pair`)).status, 401, "GET is no pairing");
+    assert.match(logs(), /Refused to pair/);
+  });
+
   await check("a request starts Chromium, and CDP works through the gateway", async () => {
     const res = await fetch(`${base}/${TOKEN}/json/version`);
     assert.equal(res.status, 200);

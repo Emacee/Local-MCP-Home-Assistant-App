@@ -15,7 +15,7 @@ configuration:
     description: "Of the Local MCP Browser app, for MCPs that need a real browser (Chrono24). Usually leave it as it is."
   browser_token:
     name: "Browser token"
-    description: "The access_token from the configuration of the Local MCP Browser app."
+    description: "Filled in by itself from the Local MCP Browser app. Clear it to fetch it again."
   nlgov:
     name: "NL-Gov"
     description: "Dutch government open data. Works without keys; a key adds tools."

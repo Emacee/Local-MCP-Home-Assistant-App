@@ -52,6 +52,18 @@ const log = createLog("main", logLevel);
 
 /* ---------------- access token ---------------- */
 
+/** Saves options in the Configuration tab, and here. */
+async function saveOptions(changes) {
+  const res = await fetch(`${SUPERVISOR}/addons/self/options`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ options: { ...options, ...changes } }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  Object.assign(options, changes);
+}
+
 async function ensureAccessToken() {
   const configured = String(options.access_token ?? "").trim();
   if (configured) {
@@ -65,13 +77,7 @@ async function ensureAccessToken() {
   if (!fs.existsSync(file)) fs.writeFileSync(file, randomBytes(32).toString("hex"), { mode: 0o600 });
   const token = fs.readFileSync(file, "utf8").trim();
   try {
-    const res = await fetch(`${SUPERVISOR}/addons/self/options`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ options: { ...options, access_token: token } }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await saveOptions({ access_token: token });
     fs.rmSync(file);
     log("info", "Generated an access token; it is in the Configuration tab (access_token)");
   } catch (err) {
@@ -176,12 +182,16 @@ fs.mkdirSync(RUN, { recursive: true, mode: 0o711 });
 fs.chmodSync(RUN, 0o711);
 
 const enabled = [];
+const browserUsers = []; // { id, own } of the MCPs that use the browser app
 for (const id of MCP_IDS) {
   let own = options[id] ?? {};
   if (own.enabled !== true) continue;
   const mcp = await loadMcp(id);
   // The shared browser (Local MCP Browser app), only for an MCP that uses it.
-  if (mcp.browser) own = { ...own, browser: { url: String(options.browser_url ?? "").trim(), token: String(options.browser_token ?? "").trim() } };
+  if (mcp.browser) {
+    own = { ...own, browser: { url: String(options.browser_url ?? "").trim(), token: String(options.browser_token ?? "").trim() } };
+    browserUsers.push({ id, own });
+  }
   const socket = socketDir(id, mcp.uid, FRONT_UID);
   const home = privateDir(path.join(DATA, id), mcp.uid);
   const onDemand = IDLE_MS > 0 && !mcp.keepRunning?.(own);
@@ -218,6 +228,48 @@ start("front", {
   },
 });
 log("info", "Started", { mcps: enabled.map((m) => `${m.id}: ${m.modes.join("+")}`) });
+
+/* ---------------- the browser app ---------------- */
+
+// Without a browser_token, ask the Local MCP Browser app for its token. It
+// gives it once, and only to this container. Retried while that app isn't
+// installed or started yet.
+async function pairBrowser() {
+  const base = String(options.browser_url ?? "").trim().replace(/\/+$/, "");
+  for (let attempt = 0; !stopping; attempt++) {
+    let res;
+    try {
+      res = await fetch(`${base}/pair`, { method: "POST", signal: AbortSignal.timeout(10_000) });
+    } catch (err) {
+      if (attempt === 0) log("info", "Waiting for the Local MCP Browser app, to get its token", { err: String(err.cause?.code ?? err.message ?? err) });
+      await new Promise((r) => setTimeout(r, Math.min(30_000 * 2 ** Math.min(attempt, 4), 300_000)).unref?.());
+      continue;
+    }
+    if (res.status === 409) {
+      log("warning", "The browser app gave its token away before. Clear access_token in the Local MCP Browser app and restart it, or copy its token to browser_token here");
+      return;
+    }
+    const token = res.ok ? String((await res.json().catch(() => ({}))).token ?? "") : "";
+    if (token.length < 24) {
+      log("warning", "The browser app did not give a token", { status: res.status });
+      return;
+    }
+    for (const { own } of browserUsers) own.browser.token = token;
+    try {
+      await saveOptions({ browser_token: token });
+      log("info", "Got the token of the Local MCP Browser app; it is in the Configuration tab (browser_token)");
+    } catch (err) {
+      log("warning", "Got the token of the browser app but could not save it; it is used until a restart", { err: String(err) });
+    }
+    // A running MCP gets the token at its next start.
+    for (const { id } of browserUsers) {
+      if (sleepers.has(id)) sleep(id); // wakes again at the next request
+      else children.get(id)?.kill("SIGTERM"); // started again at once
+    }
+    return;
+  }
+}
+if (browserUsers.length && !String(options.browser_token ?? "").trim()) pairBrowser();
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, () => {

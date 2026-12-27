@@ -2,8 +2,9 @@ Local MCP (Home Assistant app)
 Copyright (c) 2026 Emacee
 
 The app's own code and logo are under the MIT licence (LICENSE). When the
-image is built it fetches and includes the following projects, unmodified and
-at the commit in each source.yaml. Their licences and notices are in the
+image is built it fetches and includes the following projects at the commit
+in each source.yaml, unmodified apart from one import line in Fli (see
+local_mcp/mcps/fli/build.sh). Their licences and notices are in the
 upstream folder of each MCP and are shipped in the image.
 
 NL-GOV-MCP       WAINUT B.V.   Apache-2.0  https://github.com/WAINUTAI/NL-GOV-MCP

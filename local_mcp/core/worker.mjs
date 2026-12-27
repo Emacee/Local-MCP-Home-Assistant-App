@@ -151,7 +151,8 @@ async function createSession(mode) {
     } catch (err) {
       return { content: [{ type: "text", text: err.message }], isError: true };
     }
-    return upstream.request({ method: "tools/call", params: { name, arguments: prepared } }, T.CallToolResultSchema, { signal: extra.signal });
+    const result = await upstream.request({ method: "tools/call", params: { name, arguments: prepared } }, T.CallToolResultSchema, { signal: extra.signal });
+    return mcp.finish ? mcp.finish(name, result) : result;
   });
   const forward = (request, result) => server.setRequestHandler(request, (req, extra) => (!req.params?.cursor && about.lists[req.method]) ||
     upstream.request({ method: req.method, params: req.params ?? {} }, result, { signal: extra.signal }));

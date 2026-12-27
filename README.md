@@ -27,7 +27,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 2. Install **Local MCP**, switch on the MCPs you want in the **Configuration** tab, and start the app.
 3. Connect a client as described in [DOCS.md](local_mcp/DOCS.md). It includes a complete example of a public address with Cloudflare Zero Trust.
 
-Chrono24 only answers a real browser. For it, also install **Local MCP Browser** from the same repository and copy its `access_token` to `browser_token` in Local MCP. The browser starts when an MCP needs it and stops after a few idle minutes. See [browser](browser/).
+Chrono24 only answers a real browser. For it, also install and start **Local MCP Browser** from the same repository; Local MCP gets the browser's token by itself. The browser starts when an MCP needs it and stops after a few idle minutes. See [browser](browser/).
 
 Passwords, cookies and API keys are entered in Home Assistant only. They never go into this repository, an issue or a pull request.
 

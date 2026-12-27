@@ -5,7 +5,9 @@ A shared Chromium for the MCPs of Local MCP that need a real browser (now Chrono
 ## Set up
 
 1. Start this app. It generates an `access_token` in **Configuration**.
-2. Copy it to `browser_token` in the configuration of **Local MCP**, and restart Local MCP.
+2. Local MCP asks for it by itself and saves it as `browser_token`. This app gives the token only to a request from Local MCP's own container, and only once per token; any other request gets 403.
+
+To pair again, for example after reinstalling Local MCP, clear `access_token` here and `browser_token` in Local MCP, and restart both. You can also copy the token to `browser_token` by hand.
 
 ## How it runs
 
@@ -18,7 +20,7 @@ A shared Chromium for the MCPs of Local MCP that need a real browser (now Chrono
 
 | Option | Default | |
 |---|---|---|
-| `access_token` | generated | Changing it locks out Local MCP until you copy the new one there. |
+| `access_token` | generated | After a change, clear `browser_token` in Local MCP so it asks for the new one. |
 | `idle_minutes` | 3 | Minutes without a connection before Chromium stops. |
 | `headless` | off | Run without a window. |
 | `log_level` | info | `debug` also shows Chromium's own output. |

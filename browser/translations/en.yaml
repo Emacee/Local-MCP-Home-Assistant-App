@@ -1,7 +1,7 @@
 configuration:
   access_token:
     name: "Access token"
-    description: "Copy it to browser_token in Local MCP. Empty = generated."
+    description: "Local MCP gets it by itself, once. Empty = generated."
   idle_minutes:
     name: "Stop after (minutes)"
     description: "Minutes without a connection before the browser stops and frees its memory."

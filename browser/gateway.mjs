@@ -1,13 +1,15 @@
 // The gateway of the shared browser. It listens on port 9222 and speaks the
 // Chrome DevTools Protocol (CDP) that Playwright's connectOverCDP uses:
 //   GET  /health                          for the Supervisor's watchdog
+//   POST /pair                            gives the token to Local MCP, once
 //   GET  /<token>/json/version            starts Chromium if needed
 //   WS   /<token>/devtools/browser/<id>   the connection itself
 // Chromium starts at the first request and stops when no client has been
 // connected for idle_minutes. It runs as its own user, with a fresh profile
 // every time: cookies and other state belong to the MCPs, not to this app.
 import { spawn } from "node:child_process";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import dns from "node:dns/promises";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -52,7 +54,7 @@ async function ensureAccessToken() {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     fs.rmSync(file);
-    log("info", "Generated an access token; it is in the Configuration tab (access_token). Enter it in Local MCP as browser_token.");
+    log("info", "Generated an access token; it is in the Configuration tab (access_token). Local MCP picks it up by itself.");
   } catch (err) {
     log("warning", "Could not save the generated access token in the Configuration tab; enter one there yourself", { err: String(err) });
   }
@@ -69,6 +71,30 @@ function authorized(url) {
   const given = Buffer.from(decodeURIComponent(match[1]));
   if (given.length !== tokenBytes.length || !timingSafeEqual(given, tokenBytes)) return null;
   return match[2] ?? "/";
+}
+
+/* ---------------- pairing ---------------- */
+
+// Local MCP asks for the token itself, so nobody has to copy it. Only a
+// request from the address of Local MCP's own container gets it, and only
+// once per token: clear access_token here to pair again.
+const PAIR_HOST = process.env.PAIR_HOST ?? os.hostname().replace(/-browser$/, "-local-mcp");
+const pairedFile = path.join(DATA, "paired");
+const tokenHash = createHash("sha256").update(token).digest("hex");
+const paired = () => fs.existsSync(pairedFile) && fs.readFileSync(pairedFile, "utf8").trim() === tokenHash;
+
+async function pair(req, res) {
+  if (paired()) return res.writeHead(409, { "Content-Type": "application/json" }).end('{"error":"already_paired"}');
+  const peer = String(req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+  let allowed = [];
+  try { allowed = (await dns.lookup(PAIR_HOST, { all: true })).map((a) => a.address); } catch { /* not installed */ }
+  if (!allowed.includes(peer)) {
+    log("warning", "Refused to pair: the request does not come from Local MCP", { from: peer });
+    return res.writeHead(403).end();
+  }
+  fs.writeFileSync(pairedFile, tokenHash, { mode: 0o600 });
+  log("info", "Gave the access token to Local MCP");
+  res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ token }));
 }
 
 /* ---------------- Chromium ---------------- */
@@ -165,6 +191,7 @@ function scheduleIdle() {
 
 const server = http.createServer(async (req, res) => {
   if (req.url === "/health") return res.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+  if (req.url === "/pair" && req.method === "POST") return pair(req, res);
   const rest = authorized(req.url);
   if (rest === null) return res.writeHead(401).end();
   if (req.method !== "GET" || !/^\/json\/version\/?$/.test(rest)) return res.writeHead(404).end();
