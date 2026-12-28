@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+
+- RDW: everything the RDW's open data knows about a Dutch number plate, from [RDW-MCP](https://github.com/jodur/RDW-MCP) by jodur. Off by default, no account needed.
+
 ## 0.15.0
 
 - Genius: songs, artists, credits, samples and annotations, from the Genius API with your own free API key (`api_key`). Off by default. Lyrics are not included; every song links to its lyrics page.

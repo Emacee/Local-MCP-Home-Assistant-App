@@ -1,9 +1,9 @@
 name: "Local MCP"
-version: "0.15.0"
+version: "0.16.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
-  Tweakers, AutoScout24, car parts, tyres, deals, IKEA, Airbnb, Chrono24, Genius, Picnic, flight search and ESPHome.
+  Tweakers, AutoScout24, car parts, tyres, deals, IKEA, Airbnb, Chrono24, Genius, RDW, Picnic, flight search and ESPHome.
   Switch each one on in the configuration, with separate read and write
   addresses for Claude, Hermes and other MCP clients.
 url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
@@ -103,6 +103,8 @@ options:
   genius:
     enabled: false
     api_key: ""
+  rdw:
+    enabled: false
   esphome:
     enabled: false
     llm_api_id: "mcp-5c53de3b_esphome"
@@ -182,6 +184,8 @@ schema:
   genius:
     enabled: bool
     api_key: password?
+  rdw:
+    enabled: bool
   esphome:
     enabled: bool
     llm_api_id: match(^[A-Za-z0-9_-]+$)

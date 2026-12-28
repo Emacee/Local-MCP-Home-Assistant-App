@@ -25,6 +25,7 @@
 | `/airbnb/read/mcp` | Airbnb |
 | `/chrono24/read/mcp`, `/chrono24/write/mcp` | Chrono24 |
 | `/genius/read/mcp` | Genius |
+| `/rdw/read/mcp` | RDW (kentekens) |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
@@ -145,6 +146,8 @@ Car parts can also ask **Carpardoo**, **Winparts**, **AUTODOC** and **Mister-Aut
 The browser keeps no state of its own: every start has an empty profile. Chrono24's cookies are kept in Chrono24's own folder in Local MCP and given to the browser for each session. The browser stops after `idle_minutes` (default 3) without a connection, and then takes about 20 MB.
 
 **Genius** (`genius`) needs a free API key. Sign in at [genius.com/api-clients](https://genius.com/api-clients), create an API client (any name; the website field may be any address of yours), and copy its **Client Access Token** into `api_key`. **Test de sleutel** on the app's page shows whether Genius accepts it. The tools search songs, and give credits, album, samples, the description, the songs of an artist and the annotations of a song. They don't give full lyrics: the Genius API doesn't provide them, and lyrics are shown on genius.com under licence from their writers. Every song comes with the link to its lyrics page.
+
+**RDW** (`rdw`) needs no account and has no other options. Its one tool, `rdw-license-plate-lookup`, takes a Dutch number plate and combines the RDW's open datasets for it: the vehicle and its specifications, fuel and emissions, axles and body, the APK history, the dates of registration changes, defects found at inspections and open recalls. The RDW's open data holds no owner names. NL-Gov's `rdw_open_data_search` can search the same data more freely.
 
 **ESPHome** needs ESPHome Device Builder 2026.10 or later, added in the **Model Context Protocol** integration, and the **Model Context Protocol Server** integration. `llm_api_id` is the last part of the address `/api/mcp/<id>` in Home Assistant; the default fits the official ESPHome Device Builder app.
 

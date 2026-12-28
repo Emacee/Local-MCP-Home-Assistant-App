@@ -186,6 +186,12 @@ configuration:
       api_key:
         name: "API key"
         description: "Free: create an API client at genius.com/api-clients and copy its 'Client Access Token'."
+  rdw:
+    name: "RDW"
+    description: "Everything the RDW's open data knows about a Dutch number plate: vehicle, fuel and emissions, APK history, registration dates, defects and recalls. No account needed."
+    fields:
+      enabled:
+        name: "On"
   esphome:
     name: "ESPHome"
     description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."

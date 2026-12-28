@@ -20,6 +20,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Airbnb](local_mcp/mcps/airbnb/) | yes | – | [mcp-server-airbnb](https://github.com/openbnb-org/mcp-server-airbnb) by OpenBnB | MIT |
 | [Chrono24](local_mcp/mcps/chrono24/) | yes | optional | [chrono24-mcp](https://github.com/samiashi/chrono24-mcp) by Sami El Achi; needs the browser app | MIT |
 | [Genius](local_mcp/mcps/genius/) | yes | – | written for this app, on the [Genius API](https://docs.genius.com); tools after [genius-mcp](https://github.com/jchoi2x/genius-mcp) by jchoi2x | MIT |
+| [RDW](local_mcp/mcps/rdw/) | yes | – | [RDW-MCP](https://github.com/jodur/RDW-MCP) by jodur, on the RDW's open data | MIT |
 | [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
 
 ## Install

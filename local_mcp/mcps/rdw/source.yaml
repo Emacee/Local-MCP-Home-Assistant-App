@@ -1,0 +1,12 @@
+# Where this MCP comes from. The build uses exactly this commit; the weekly
+# check compares it with the source and proposes an update.
+name: rdw-mcp-server
+author: jodur
+repo: https://github.com/jodur/RDW-MCP
+branch: main
+commit: d1e6a6883e381423dc7abd5454359575b252508f
+version: 2.3.0
+license: MIT
+license_files: "LICENSE"
+# Only a change in these paths counts as an update.
+paths: "src/index.ts src/rdw-lib.ts package.json package-lock.json tsconfig.json"
