@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.1
+
+- **mcp-server-airbnb** 0.5.0, commit `8bcb38b` ([changes](https://github.com/openbnb-org/mcp-server-airbnb/compare/26744063e736...8bcb38b963c1)):
+  - chore: release 0.5.0 (100)
+  - fix: keep the page timeout active while reading the body (93)
+  - fix: reject a missing location or listing id before any request (94)
+  - fix: retry robots.txt after a failed fetch (98)
+  - fix(deps): bump hono from 4.13.23 to 4.13.28 (89)
+  - fix: follow Airbnb country-domain handoffs and add AIRBNB_BASE_URL (65)
+  - fix: match robots.txt rules against absolute URLs (90)
+
 ## 0.16.0
 
 - RDW: everything the RDW's open data knows about a Dutch number plate, from [RDW-MCP](https://github.com/jodur/RDW-MCP) by jodur. Off by default, no account needed.

@@ -4,8 +4,8 @@ name: mcp-server-airbnb
 author: OpenBnB
 repo: https://github.com/openbnb-org/mcp-server-airbnb
 branch: main
-commit: 26744063e736c3ea49671de858661777df8b9272
-version: 0.4.0
+commit: 8bcb38b963c1d42a1a4af4d7468862ea9f29add3
+version: 0.5.0
 license: MIT
 license_files: "LICENSE"
 # Only a change in these paths counts as an update.
