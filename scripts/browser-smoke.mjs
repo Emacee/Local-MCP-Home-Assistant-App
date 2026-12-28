@@ -29,7 +29,13 @@ const chromium = () => Number(docker("exec", name, "sh", "-c", "pgrep -c -x chro
 
 let failed = false;
 async function check(title, fn) {
-  try { await fn(); console.log(`ok    ${title}`); } catch (err) { failed = true; console.log(`FAIL  ${title}\n      ${err.stack}`); }
+  try { await fn(); console.log(`ok    ${title}`); } catch (err) {
+    failed = true;
+    console.log(`FAIL  ${title}\n      ${err.stack}`);
+    // What the app said, even after it stopped. (The token never gets in its log.)
+    const said = spawnSync("docker", ["logs", "--tail", "40", name], { encoding: "utf8" });
+    console.log(`${said.stdout}${said.stderr}`.replace(/^/gm, "      | "));
+  }
 }
 
 /** One CDP command over the browser's WebSocket. */

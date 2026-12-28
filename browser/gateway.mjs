@@ -121,6 +121,15 @@ async function cdpVersion(port) {
   return res.json();
 }
 
+async function removeProfile(profile, mcp) {
+  for (let i = 0; i < 10; i++) {
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); return; } catch (err) {
+      if (i === 9) log("warning", "Could not remove a profile", { mcp, err: String(err) });
+      await sleep(500);
+    }
+  }
+}
+
 function slotOf(mcp) {
   if (!slots.has(mcp)) {
     if (slots.size >= MAX_BROWSERS) throw new Error("too many MCPs use the browser");
@@ -143,6 +152,7 @@ function startBrowser(mcp) {
     // a headless one.
     const display = `:${100 + slot}`;
     xvfb = spawn("Xvfb", [display, "-screen", "0", "1440x900x24", "-nolisten", "tcp"], { uid, gid: uid, stdio: "ignore", env });
+    xvfb.on("error", (err) => log("error", "Could not start Xvfb", { mcp, err: String(err) }));
     env.DISPLAY = display;
   }
   const args = [
@@ -166,14 +176,16 @@ function startBrowser(mcp) {
   chromium.stderr.on("data", (chunk) => {
     for (const line of String(chunk).split("\n")) if (line.trim()) log("debug", "chromium", { mcp, line });
   });
+  chromium.on("error", (err) => log("error", "Could not start Chromium", { mcp, err: String(err) }));
   const current = { mcp, port, chromium, xvfb, profile, clients: 0, idleTimer: null, stopping: false };
   let exited;
   exiting.set(mcp, new Promise((resolve) => { exited = resolve; }));
   chromium.on("exit", (code, signal) => {
-    exited();
     xvfb?.kill();
     clearTimeout(current.idleTimer);
-    fs.rmSync(profile, { recursive: true, force: true });
+    // Chromium's helper processes can still be writing in the profile for a
+    // moment, so a failed removal is tried again rather than fatal.
+    removeProfile(profile, mcp).finally(exited);
     if (browsers.get(mcp) === current) {
       browsers.delete(mcp);
       if (!current.stopping) log("warning", "Chromium stopped", { mcp, code, signal });
