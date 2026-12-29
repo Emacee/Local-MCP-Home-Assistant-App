@@ -23,6 +23,7 @@ import { TOOLS as AIRBNB } from "../local_mcp/mcps/airbnb/mcp.mjs";
 import { READ as CHRONO24_READ, WRITE as CHRONO24_WRITE } from "../local_mcp/mcps/chrono24/mcp.mjs";
 import { TOOLS as DEALS } from "../local_mcp/mcps/deals/mcp.mjs";
 import { TOOLS as DIY } from "../local_mcp/mcps/diy/mcp.mjs";
+import { TOOLS as SOLAR } from "../local_mcp/mcps/solar/mcp.mjs";
 import { TOOLS as GENIUS } from "../local_mcp/mcps/genius/mcp.mjs";
 import { TOOLS as RDW } from "../local_mcp/mcps/rdw/mcp.mjs";
 import { TOOLS as ESPHOME } from "../local_mcp/mcps/esphome/mcp.mjs";
@@ -32,7 +33,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", diy: "Bouwmarkt", deals: "Aanbiedingen", ikea: "IKEA", airbnb: "Airbnb", chrono24: "Chrono24", genius: "Genius", rdw: "RDW", esphome: "ESPHome" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", diy: "Bouwmarkt", solar: "Zonne-energie", deals: "Aanbiedingen", ikea: "IKEA", airbnb: "Airbnb", chrono24: "Chrono24", genius: "Genius", rdw: "RDW", esphome: "ESPHome" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,6 +59,7 @@ const OPTIONS = {
   tyres: { enabled: true },
   // No shop switched on: nothing is asked of them.
   diy: { enabled: true },
+  solar: { enabled: true, solaroutlet: false, uwsolarinstallatie: false, stralendgroen: false },
   deals: { enabled: true },
   genius: { enabled: true, api_key: SECRET.genius },
   rdw: { enabled: true },
@@ -166,8 +168,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "diy/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "genius/read", "rdw/read", "esphome/read", "esphome/write"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, chrono24: 2014, genius: 2015, rdw: 2016, diy: 2017, bridge: 2100 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "diy/read", "solar/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "genius/read", "rdw/read", "esphome/read", "esphome/write"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, chrono24: 2014, genius: 2015, rdw: 2016, diy: 2017, solar: 2018, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -233,7 +235,7 @@ try {
     assert.deepEqual(tools["marktplaats/write"], ["set_favorite"]);
     assert.deepEqual(tools["picnic/read"], listed(PICNIC, "read", []));
     assert.deepEqual(tools["picnic/write"], listed(PICNIC, "write", ["allow_cart_changes"]));
-    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, tyres: TYRES, diy: DIY, deals: DEALS, ikea: IKEA, airbnb: AIRBNB, genius: GENIUS, rdw: RDW })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
+    for (const [id, list] of Object.entries({ fli: FLI, pricewatch: PRICEWATCH, aanbod: AANBOD, autoscout24: AUTOSCOUT24, autoparts: AUTOPARTS, tyres: TYRES, diy: DIY, solar: SOLAR, deals: DEALS, ikea: IKEA, airbnb: AIRBNB, genius: GENIUS, rdw: RDW })) assert.deepEqual(tools[`${id}/read`], [...list].sort());
     assert.deepEqual(tools["chrono24/read"], [...CHRONO24_READ].sort());
     assert.deepEqual(tools["chrono24/write"], [...CHRONO24_WRITE].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
@@ -292,6 +294,10 @@ try {
     const none = await diy.callTool({ name: "search_products", arguments: { query: "boormachine" } });
     assert.ok(none.isError && /No shop is switched on/.test(none.content[0].text), "no shop is asked unless switched on");
     await diy.close();
+    const solar = await connect("solar/read", tokens["solar/read"].access_token);
+    const off = await solar.callTool({ name: "search_products", arguments: { query: "omvormer" } });
+    assert.ok(off.isError && /No shop is switched on/.test(off.content[0].text), "both solar shops can be switched off");
+    await solar.close();
     const deals = await connect("deals/read", tokens["deals/read"].access_token);
     const short = await deals.callTool({ name: "folder_deals", arguments: { keyword: "x" } });
     assert.ok(short.isError && /too short/.test(short.content[0].text));
@@ -308,7 +314,7 @@ try {
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
       // One process where the MCP runs inside its worker (local, or a Node source in-process).
-      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb", "chrono24", "genius", "rdw", "diy"];
+      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb", "chrono24", "genius", "rdw", "diy", "solar"];
       assert.ok(own.length >= (single.includes(name) ? 1 : 2), `${name} runs as its own user`);
       for (const p of own) {
         assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);

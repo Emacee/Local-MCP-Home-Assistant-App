@@ -3,6 +3,7 @@
 ## 0.18.0
 
 - The buttons on the app's page start a job in the background, so a long test no longer runs into a time limit and gets lost. The MCP's card shows its progress: a bar, and a line per shop that turns into ✓ or ✗ with what the shop answered. The last result stays in the card. Car parts, Tyres and DIY shops report per shop.
+- New: **Solar** (*Zonne-energie*), solar panels, inverters, home batteries and charging points at Solar Outlet, Uwsolarinstallatie Shop and Stralend Groen, with price and availability. Every shop is on and can be switched off one by one.
 
 ## 0.17.0
 
