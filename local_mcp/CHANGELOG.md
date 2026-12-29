@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- DIY shops (Bouwmarkt): products, prices and availability at Toolstation, Hornbach and Elektramat, each with its own option, off by default. Hornbach goes through the Local MCP Browser app.
+
 ## 0.16.1
 
 - Configuration: Chrono24's "Zoekopdrachten en advertenties volgen" showed the description of IKEA's country; that description is back under IKEA's "Land". A test now catches a key that appears twice in the configuration or its translations, and an option without a name.

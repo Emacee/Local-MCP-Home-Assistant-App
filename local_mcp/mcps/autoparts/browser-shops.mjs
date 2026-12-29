@@ -38,8 +38,9 @@ const SEARCH = (number) => `(() => {
   return true;
 })()`;
 
-// Runs in the page: what looks like a list of products with prices.
-const READ = `(() => {
+// Runs in the page: what looks like a list of products with prices. Also
+// used by Bouwmarkt (mcps/diy).
+export const READ = `(() => {
   const euros = (t) => { const m = /(\\d{1,3}(?:[.\\s]\\d{3})+|\\d+)[,.](\\d{2})(?!\\d)/.exec(t ?? ""); return m ? Number(m[1].replace(/[.\\s]/g, "") + "." + m[2]) : null; };
   const abs = (u) => { try { return u ? new URL(u, location.href).href : null; } catch { return null; } };
   const out = [];
@@ -84,7 +85,7 @@ const READ = `(() => {
   return { how: "cards", offers: (repeated.length ? repeated : out).filter((o) => o.price > 0).slice(0, 30) };
 })()`;
 
-const CHALLENGE = `/just a moment|een moment geduld|attention required|access denied|captcha/i.test(document.title) || !!document.querySelector('iframe[src*="challenges.cloudflare.com"], #challenge-form, [id*=captcha i]')`;
+export const CHALLENGE = `/just a moment|een moment geduld|attention required|access denied|client challenge|captcha/i.test(document.title) || !!document.querySelector('iframe[src*="challenges.cloudflare.com"], #challenge-form, [id*=captcha i]')`;
 
 async function searchShop(browser, shop, number) {
   const page = await browser.newPage();
