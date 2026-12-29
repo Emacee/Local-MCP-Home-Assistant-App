@@ -15,6 +15,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [AutoScout24](local_mcp/mcps/autoscout24/) | yes | – | [autoscout24-mcp](https://github.com/adambenhassen/autoscout24-mcp) by Adam Benhassen | none published |
 | [Car parts](local_mcp/mcps/autoparts/) | yes | – | written for this app | MIT |
 | [Tyres](local_mcp/mcps/tyres/) | yes | – | written for this app | MIT |
+| [DIY shops](local_mcp/mcps/diy/) | yes | – | written for this app; Hornbach needs the browser app | MIT |
 | [Deals](local_mcp/mcps/deals/) | yes | – | written for this app, prices from [Checkjebon](https://github.com/supermarkt/checkjebon) | MIT |
 | [IKEA](local_mcp/mcps/ikea/) | yes | – | [ikea-mcp](https://github.com/taejin5314/ikea-mcp) by taejin5314 | MIT |
 | [Airbnb](local_mcp/mcps/airbnb/) | yes | – | [mcp-server-airbnb](https://github.com/openbnb-org/mcp-server-airbnb) by OpenBnB | MIT |

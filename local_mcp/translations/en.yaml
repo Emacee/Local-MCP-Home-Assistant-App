@@ -142,6 +142,21 @@ configuration:
     fields:
       enabled:
         name: "On"
+  diy:
+    name: "DIY shops"
+    description: "Products, prices and availability at Toolstation, Hornbach and Elektramat. No account needed. Every shop has its own switch and is off: their search pages are closed to bots."
+    fields:
+      enabled:
+        name: "On"
+      toolstation:
+        name: "Toolstation"
+        description: "Toolstation's robots.txt forbids bots its search page. Switching it on goes against that and possibly against their terms; they can block your IP address."
+      hornbach:
+        name: "Hornbach"
+        description: "Hornbach keeps bots out with a check; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
+      elektramat:
+        name: "Elektramat"
+        description: "Elektramat's robots.txt forbids bots its search page. Switching it on goes against that and possibly against their terms; they can block your IP address."
   deals:
     name: "Deals"
     description: "Diapers on offer, folder deals and supermarket prices (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn and more), from Luier.nl, Luieraanbieding.nl, Voordeelmuis and Checkjebon. No account needed."

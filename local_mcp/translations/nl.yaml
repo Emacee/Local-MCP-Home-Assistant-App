@@ -142,6 +142,21 @@ configuration:
     fields:
       enabled:
         name: "Aan"
+  diy:
+    name: "Bouwmarkt"
+    description: "Producten, prijzen en beschikbaarheid bij Toolstation, Hornbach en Elektramat. Geen account nodig. Elke winkel heeft een eigen schakelaar en staat uit: hun zoekpagina's zijn gesloten voor bots."
+    fields:
+      enabled:
+        name: "Aan"
+      toolstation:
+        name: "Toolstation"
+        description: "Toolstation's robots.txt verbiedt bots hun zoekpagina. Aanzetten gaat daartegen in en mogelijk tegen hun voorwaarden; ze kunnen je IP-adres blokkeren."
+      hornbach:
+        name: "Hornbach"
+        description: "Hornbach houdt bots tegen met een controle; dit gaat via de app Local MCP Browser en duurt tot een minuut. Aanzetten gaat mogelijk tegen hun voorwaarden in; ze kunnen je IP-adres blokkeren."
+      elektramat:
+        name: "Elektramat"
+        description: "Elektramat's robots.txt verbiedt bots hun zoekpagina. Aanzetten gaat daartegen in en mogelijk tegen hun voorwaarden; ze kunnen je IP-adres blokkeren."
   deals:
     name: "Aanbiedingen"
     description: "Luiers in de aanbieding, folderaanbiedingen en supermarktprijzen (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn en meer), via Luier.nl, Luieraanbieding.nl, Voordeelmuis en Checkjebon. Geen account nodig."

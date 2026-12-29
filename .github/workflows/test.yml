@@ -32,7 +32,7 @@ jobs:
       - name: Test it
         run: |
           npm ci --prefix local_mcp/core --ignore-scripts --no-audit --no-fund
-          node --test scripts/autoparts.test.mjs scripts/tyres.test.mjs scripts/deals.test.mjs scripts/airbnb.test.mjs scripts/chrono24.test.mjs scripts/genius.test.mjs scripts/config.test.mjs
+          node --test scripts/autoparts.test.mjs scripts/tyres.test.mjs scripts/deals.test.mjs scripts/airbnb.test.mjs scripts/chrono24.test.mjs scripts/genius.test.mjs scripts/config.test.mjs scripts/diy.test.mjs
           node scripts/smoke.mjs image local-mcp:test
       - name: Build and test the browser app
         run: |
