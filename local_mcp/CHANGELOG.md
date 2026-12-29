@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1
+
+- Configuration: Chrono24's "Zoekopdrachten en advertenties volgen" showed the description of IKEA's country; that description is back under IKEA's "Land". A test now catches a key that appears twice in the configuration or its translations, and an option without a name.
+
 ## 0.16.0
 
 - RDW: everything the RDW's open data knows about a Dutch number plate, from [RDW-MCP](https://github.com/jodur/RDW-MCP) by jodur. Off by default, no account needed.

@@ -156,6 +156,7 @@ configuration:
         name: "Aan"
       country:
         name: "Land"
+        description: "Welke IKEA wordt doorzocht als de vraag geen land of winkel noemt."
   airbnb:
     name: "Airbnb"
     description: "Verblijven zoeken en de details van een advertentie lezen. Geen account nodig. Airbnb's robots.txt verbiedt dit voor bots: zonder 'Robots.txt negeren' geeft elke vraag een fout."
@@ -176,7 +177,6 @@ configuration:
       allow_saved_searches:
         name: "Zoekopdrachten en advertenties volgen"
         description: "Tools om zoekopdrachten en advertenties te bewaren, op nieuwe advertenties en prijswijzigingen te controleren en weer te verwijderen, op het schrijfadres. Ze bewaren alleen iets in de map van deze MCP."
-        description: "Welke IKEA wordt doorzocht als de vraag geen land of winkel noemt."
   genius:
     name: "Genius"
     description: "Nummers, artiesten, credits en annotaties van Genius. Songteksten zelf niet: die staan onder licentie op genius.com; elk nummer heeft de link ernaartoe."
