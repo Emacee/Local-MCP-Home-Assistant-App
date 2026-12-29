@@ -16,6 +16,6 @@ export default {
   classify: (tool) => (TOOLS.includes(tool.name) ? { mode: "read" } : {}),
   status: () => [{ state: "ok", text: "werkt zonder account" }],
   actions: {
-    test: { label: "Test de bandenwinkels", run: async () => (await import("./server.mjs")).testShops() },
+    test: { label: "Test de bandenwinkels", run: async (_context, _value, progress) => (await import("./server.mjs")).testShops(progress) },
   },
 };

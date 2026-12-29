@@ -341,7 +341,20 @@ try {
     assert.match(page, /^200 /);
     for (const text of ["NL-Gov", "Marktplaats", "Picnic", "https://local-mcp.example.com/picnic/write/mcp", "jasp-nerd", "WAINUT", "Ivo Toby", "Punit Arani", "Ramses Leroi", "Frank Wiersma", "Adam Benhassen", "vul e-mail en wachtwoord in"]) assert.ok(page.includes(text), text);
     const pressed = app.root(`fetch("http://127.0.0.1:${app.ingress}/action/picnic/relogin",{method:"POST"}).then(async r=>console.log(r.status,await r.text()))`);
-    assert.match(pressed, /^200 [^]*Picnic: vul e-mail/);
+    // A quick action answers at once: its result is in the card.
+    assert.match(pressed, /^200 [^]*data-job="action\/picnic\/relogin"><p class="ok">✓ [^<]*vul e-mail/);
+    // A long one runs as a job; the page follows it until every shop has a result.
+    const started = JSON.parse(app.root(`fetch("http://127.0.0.1:${app.ingress}/action/autoparts/test",{method:"POST",headers:{accept:"application/json"}}).then(async r=>console.log(await r.text()))`));
+    assert.equal(typeof started.running, "boolean");
+    let progress = started;
+    for (let i = 0; i < 60 && progress.running; i++) {
+      await sleep(1_000);
+      progress = JSON.parse(app.root(`fetch("http://127.0.0.1:${app.ingress}/action/autoparts/test",{headers:{accept:"application/json"}}).then(async r=>console.log(await r.text()))`));
+    }
+    assert.equal(progress.running, false, "the test of the shops ends");
+    assert.match(progress.html, /<ul class="steps">[^]*Motointegrator[^]*MijnAutoOnderdelen/);
+    assert.match(progress.html, /van 2 (werkt|werken)/);
+    assert.match(app.root(`fetch("http://127.0.0.1:${app.ingress}/").then(async r=>console.log(await r.text()))`), /data-job="action\/autoparts\/test"><ul class="steps">/, "the last result stays on the page");
     assert.match(app.root(`fetch("http://127.0.0.1:${app.ingress}/",{method:"POST",headers:{"sec-fetch-site":"cross-site"}}).then(r=>console.log(r.status))`), /403/);
     if (!native) {
       const ip = run("docker", ["inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", app.name]).trim();

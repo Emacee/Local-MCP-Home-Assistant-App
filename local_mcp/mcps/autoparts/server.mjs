@@ -1,6 +1,7 @@
 // The tool, in the form core/local.mjs expects.
 import { BROWSER_SHOPS, searchBrowserShops } from "./browser-shops.mjs";
 import { carpardoo, mijnautoonderdelen, motointegrator, norm } from "./shops.mjs";
+import { checkAll, found } from "../../core/progress.mjs";
 
 export const version = "1.1.0";
 
@@ -97,12 +98,16 @@ export async function call(name, args) {
 }
 
 /** For the button on the status page: one real question to every shop. */
-export async function testShops() {
-  const answers = await Promise.all([
-    ask("Motointegrator", motointegrator("08.7165.11")),
-    ask("MijnAutoOnderdelen", mijnautoonderdelen("Brembo", "08.7165.11")),
-    ...(settings.options?.carpardoo === true ? [ask("Carpardoo", carpardoo("08.7165.11"))] : []),
+/** For the button on the status page: one question to every shop that is on, with progress. */
+export async function testShops(progress) {
+  const N = "08.7165.11";
+  return checkAll(progress, [
+    { label: "Motointegrator", run: async () => found(await ask("Motointegrator", motointegrator(N))) },
+    { label: "MijnAutoOnderdelen", run: async () => found(await ask("MijnAutoOnderdelen", mijnautoonderdelen("Brembo", N))) },
+    ...(settings.options?.carpardoo === true ? [{ label: "Carpardoo", run: async () => found(await ask("Carpardoo", carpardoo(N))) }] : []),
+    ...BROWSER_SHOPS.filter((s) => settings.options?.[s.option] === true).map((s) => ({
+      label: s.shop, note: "via de browser, tot een minuut",
+      run: async () => found((await searchBrowserShops(settings, N, (id) => id === s.id))[0]),
+    })),
   ]);
-  answers.push(...await searchBrowserShops(settings, "08.7165.11"));
-  return answers.map((a) => `${a.shop}: ${a.error ?? (a.offers.length ? `werkt (${a.offers.length})` : "niets gevonden")}`).join("; ");
 }

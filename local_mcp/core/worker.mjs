@@ -217,7 +217,7 @@ app.get("/internal/status", async (_req, res) => {
   res.json({
     running: upstream.running(), error, account, withheld, source,
     tools: { read: names("read"), write: names("write") },
-    actions: Object.entries(mcp.actions ?? {}).map(([name, a]) => ({ name, label: a.label, input: a.input ?? null })),
+    actions: Object.entries(mcp.actions ?? {}).map(([name, a]) => ({ name, label: a.label, input: a.input ?? null, job: jobView(jobs.get(name)) ?? null })),
     logins: login && options.browser?.token ? login.sites() : [],
   });
 });
@@ -225,16 +225,40 @@ app.post("/internal/start", async (_req, res) => {
   const ok = await upstream.connect().then(() => true, () => false); // logged there
   res.json({ ok });
 });
+/* ---------------- buttons on the status page ---------------- */
+
+// An action runs as a job: the button starts it, and the page asks how far it
+// is (GET), so a test of many shops can take minutes without a request
+// waiting that long. The last job of each action is kept until the next one.
+const jobs = new Map(); // action name → { running, started, finished, ok, text, steps }
+const jobView = (job) => job && { running: job.running, started: job.started, finished: job.finished, ok: job.ok, text: job.text, steps: job.steps };
 app.post("/internal/action/:name", json, async (req, res) => {
-  const action = Object.hasOwn(mcp.actions ?? {}, req.params.name) ? mcp.actions[req.params.name] : null;
+  const name = req.params.name;
+  const action = Object.hasOwn(mcp.actions ?? {}, name) ? mcp.actions[name] : null;
   if (!action) return res.status(404).json({ ok: false, text: "Onbekende actie" });
-  try {
-    res.json({ ok: true, text: redact(await action.run(context, String(req.body?.value ?? ""))) });
-  } catch (err) {
-    log("warning", "Action failed", { action: req.params.name, err: String(err?.message ?? err) });
-    res.json({ ok: false, text: redact(err?.message ?? err) });
-  }
+  if (jobs.get(name)?.running) return res.json({ ok: true, job: jobView(jobs.get(name)) });
+  const job = { running: true, started: Date.now(), finished: null, ok: null, text: "", steps: [] };
+  jobs.set(name, job);
+  const progress = (steps) => {
+    if (!Array.isArray(steps)) return;
+    job.steps = steps.slice(0, 30).map((st) => ({
+      label: String(st.label ?? "").slice(0, 60), state: ["pending", "running", "ok", "bad"].includes(st.state) ? st.state : "pending",
+      text: redact(String(st.text ?? "")).slice(0, 300),
+    }));
+  };
+  const done = Promise.resolve()
+    .then(() => action.run(context, String(req.body?.value ?? ""), progress))
+    .then((text) => { job.ok = true; job.text = redact(String(text ?? "")).slice(0, 2000); },
+      (err) => {
+        log("warning", "Action failed", { action: name, err: String(err?.message ?? err) });
+        job.ok = false; job.text = redact(err?.message ?? err).slice(0, 2000);
+      })
+    .finally(() => { job.running = false; job.finished = Date.now(); });
+  // A quick action (a code, a key test) answers at once.
+  await Promise.race([done, new Promise((resolve) => setTimeout(resolve, 1_500))]);
+  res.json({ ok: true, job: jobView(job) });
 });
+app.get("/internal/action/:name", (req, res) => res.json({ ok: true, job: jobView(jobs.get(req.params.name)) ?? null }));
 /* ---------------- signing in in the browser (core/login.mjs) ---------------- */
 
 const login = mcp.login ? (await import("./login.mjs")).createLogin({ mcp, options, home, log }) : null;

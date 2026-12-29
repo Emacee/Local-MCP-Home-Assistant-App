@@ -1,5 +1,6 @@
 // The tyre tool, in the form core/local.mjs expects.
 import { norm } from "../autoparts/shops.mjs";
+import { checkAll, found } from "../../core/progress.mjs";
 import { autobandenmarkt, bandenconcurrent, euromaster, SEASONS } from "./shops.mjs";
 
 export const version = "1.0.0";
@@ -70,8 +71,7 @@ export async function call(name, args) {
 }
 
 /** For the button on the status page: one real question to every shop. */
-export async function testShops() {
+export async function testShops(progress) {
   const tyre = { size: parseSize("205/55 R16"), season: "winter" };
-  const answers = await Promise.all(Object.entries(TYRE_SHOPS).map(([name, shop]) => ask(name, shop(tyre))));
-  return answers.map((a) => `${a.shop}: ${a.error ?? (a.offers.length ? `werkt (${a.offers.length})` : "niets gevonden")}`).join("; ");
+  return checkAll(progress, Object.entries(TYRE_SHOPS).map(([name, shop]) => ({ label: name, run: async () => found(await ask(name, shop(tyre))) })));
 }

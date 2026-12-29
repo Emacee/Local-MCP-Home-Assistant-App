@@ -26,6 +26,6 @@ export default {
     ...(BROWSER_SHOPS.some((s) => options[s.option] === true) && !options.browser?.token ? [{ state: "warn", text: "nog geen browser: installeer en start de app Local MCP Browser" }] : []),
   ],
   actions: {
-    test: { label: "Test de winkels", run: async () => (await import("./server.mjs")).testShops() },
+    test: { label: "Test de winkels", run: async (_context, _value, progress) => (await import("./server.mjs")).testShops(progress) },
   },
 };

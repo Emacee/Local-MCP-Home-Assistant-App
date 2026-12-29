@@ -35,6 +35,6 @@ export default {
     ];
   },
   actions: {
-    test: { label: "Test de winkels", run: async () => (await import("./server.mjs")).testShops() },
+    test: { label: "Test de winkels", run: async (_context, _value, progress) => (await import("./server.mjs")).testShops(progress) },
   },
 };
