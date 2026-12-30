@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- New: **Clothing** (*Kleding*), clothing, shoes and accessories at Otrium (on; per brand, with discount and available sizes) and Zalando (off; through the Local MCP Browser app).
+
 ## 0.18.0
 
 - The buttons on the app's page start a job in the background, so a long test no longer runs into a time limit and gets lost. The MCP's card shows its progress: a bar, and a line per shop that turns into ✓ or ✗ with what the shop answered. The last result stays in the card. Car parts, Tyres and DIY shops report per shop.
