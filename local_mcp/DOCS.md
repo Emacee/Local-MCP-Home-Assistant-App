@@ -21,7 +21,7 @@
 | `/autoparts/read/mcp` | Car parts |
 | `/tyres/read/mcp` | Tyres |
 | `/diy/read/mcp` | DIY shops (Bouwmarkt) |
-| `/solar/read/mcp` | Solar (Zonne-energie) |
+| `/solar/read/mcp` | Solar (Zonnepanelen) |
 | `/deals/read/mcp` | Deals |
 | `/ikea/read/mcp` | IKEA |
 | `/airbnb/read/mcp` | Airbnb |
@@ -139,7 +139,7 @@ Car parts can also ask **Carpardoo**, **Winparts**, **AUTODOC** and **Mister-Aut
 
 **DIY shops** (`diy`, *Bouwmarkt* on the app's page) searches products by name, type or article number at **Toolstation**, **Hornbach** and **Elektramat**, with price, availability and delivery time. It needs no account. Every shop has its own option, off by default: Toolstation's and Elektramat's robots.txt close their search pages to bots, and Hornbach keeps bots out with a check. Switching one on goes against what the shop asks and possibly against its terms, and the shop can block your IP address. Toolstation and Elektramat answer plain requests. Hornbach goes through this MCP's own Chromium in the **Local MCP Browser** app and takes up to a minute; its reader was written without access to Hornbach, so **Test de winkels** shows whether it works for you. Availability is what the shop's web page says for its web shop, not the stock of one store.
 
-**Solar** (`solar`, *Zonne-energie* on the app's page) searches solar panels, inverters, home batteries, charging points and mounting material at **Solar Outlet** (solaroutlet.de; solaroutlet.nl leads there), **Uwsolarinstallatie Shop** and **Stralend Groen**, with price and availability. It needs no account, and every shop is on; each has its own option to switch it off. Every word of the query must be in a product's name, and Dutch words such as *omvormer*, *thuisbatterij*, *zonnepaneel* and *laadpaal* also find Solar Outlet's German names.
+**Solar** (`solar`, *Zonnepanelen* on the app's page) searches solar panels, inverters, home batteries, charging points and mounting material at **Solar Outlet** (solaroutlet.de; solaroutlet.nl leads there), **Uwsolarinstallatie Shop** and **Stralend Groen**, with price and availability. It needs no account, and every shop is on; each has its own option to switch it off. Every word of the query must be in a product's name, and Dutch words such as *omvormer*, *thuisbatterij*, *zonnepaneel* and *laadpaal* also find Solar Outlet's German names.
 
 - **Solar Outlet** is a German shop. Each product has a price with 0 % German VAT, which is for buyers in Germany who meet its conditions, and one with 19 %; `price` is the latter. Check delivery to the Netherlands and the VAT at checkout. Its product list (about 400 products) is kept for 3 hours.
 - **Uwsolarinstallatie Shop**'s robots.txt closes its search page to bots, so the MCP searches the product names in the shop's sitemap and reads the price, stock and delivery time of the best matches on their product pages. Inverters and panels there show a price without VAT only; the result says so.

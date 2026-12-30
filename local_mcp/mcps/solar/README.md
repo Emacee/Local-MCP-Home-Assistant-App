@@ -1,4 +1,4 @@
-# Zonne-energie (solar)
+# Zonnepanelen (solar)
 
 Searches solar panels, inverters, home batteries, charging points and mounting material at three web shops, with price and availability. Written for this app. It needs no account and can't order anything.
 

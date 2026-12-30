@@ -1,4 +1,4 @@
-// Tests Zonne-energie on pages shaped like those of the shops (December
+// Tests Zonnepanelen on pages shaped like those of the shops (December
 // 2026), without a network:  node --test scripts/solar.test.mjs
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";

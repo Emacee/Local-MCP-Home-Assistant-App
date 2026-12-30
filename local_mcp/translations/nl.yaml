@@ -158,7 +158,7 @@ configuration:
         name: "Elektramat"
         description: "Elektramat's robots.txt verbiedt bots hun zoekpagina. Aanzetten gaat daartegen in en mogelijk tegen hun voorwaarden; ze kunnen je IP-adres blokkeren."
   solar:
-    name: "Zonne-energie"
+    name: "Zonnepanelen"
     description: "Zonnepanelen, omvormers, thuisbatterijen en laadpalen bij Solar Outlet, Uwsolarinstallatie Shop en Stralend Groen, met prijs en beschikbaarheid. Geen account nodig."
     fields:
       enabled:

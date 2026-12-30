@@ -1,4 +1,4 @@
-// Zonne-energie: solar panels, inverters, home batteries and charging points
+// Zonnepanelen: solar panels, inverters, home batteries and charging points
 // at Solar Outlet, Uwsolarinstallatie Shop and Stralend Groen. Needs no account and only
 // reads public pages that their robots.txt allows; it can't order anything.
 export const TOOLS = ["search_products"];
@@ -10,8 +10,8 @@ const SHOPS = [
 
 export default {
   id: "solar",
-  title: "Zonne-energie",
-  label: "Zonne-energie",
+  title: "Zonnepanelen",
+  label: "Zonnepanelen",
   uid: 2018,
   modes: () => ["read"],
   // Runs inside its worker, without a process of its own; see core/local.mjs.

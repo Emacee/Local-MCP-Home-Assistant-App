@@ -178,7 +178,7 @@ const ask = async (shop, promise) => { try { return { shop, ...(await promise) }
 async function searchProducts(args) {
   const query = String(args.query ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
   if (query.length < 2) throw new Error("query is too short");
-  if (!on().length) throw new Error("No shop is switched on: switch on Solar Outlet, Uwsolarinstallatie Shop or Stralend Groen in the configuration of Local MCP (Zonne-energie).");
+  if (!on().length) throw new Error("No shop is switched on: switch on Solar Outlet, Uwsolarinstallatie Shop or Stralend Groen in the configuration of Local MCP (Zonnepanelen).");
   const asked = Array.isArray(args.shops) && args.shops.length ? new Set(args.shops) : null;
   const shops = on().filter((s) => !asked || asked.has(s.id));
   if (!shops.length) throw new Error(`None of the shops asked is switched on. On: ${shopList()}.`);
