@@ -121,8 +121,8 @@ async function searchShop(browser, shop, number) {
 }
 
 /** { shop, total, offers } or { shop, error } for every shop that is on. */
-export async function searchBrowserShops(settings, number) {
-  const on = BROWSER_SHOPS.filter((s) => settings.options?.[s.option] === true);
+export async function searchBrowserShops(settings, number, only = () => true) {
+  const on = BROWSER_SHOPS.filter((s) => settings.options?.[s.option] === true && only(s.id));
   if (!on.length) return [];
   let browser;
   const answers = [];

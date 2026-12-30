@@ -157,6 +157,21 @@ configuration:
       elektramat:
         name: "Elektramat"
         description: "Elektramat's robots.txt verbiedt bots hun zoekpagina. Aanzetten gaat daartegen in en mogelijk tegen hun voorwaarden; ze kunnen je IP-adres blokkeren."
+  solar:
+    name: "Zonnepanelen"
+    description: "Zonnepanelen, omvormers, thuisbatterijen en laadpalen bij Solar Outlet, Uwsolarinstallatie Shop en Stralend Groen, met prijs en beschikbaarheid. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      solaroutlet:
+        name: "Solar Outlet"
+        description: "Een Duitse winkel (solaroutlet.de): prijzen met 0 % en met 19 % Duitse btw."
+      uwsolarinstallatie:
+        name: "Uwsolarinstallatie Shop"
+        description: "Doorzocht via de sitemap, omdat hun robots.txt de zoekpagina sluit voor bots; prijs en voorraad komen van de productpagina's."
+      stralendgroen:
+        name: "Stralend Groen"
+        description: "Doorzocht via de openbare productlijst van de winkel (WooCommerce Store API); prijzen zoals hun pagina's ze tonen, met 0 % btw voor zonne-energieproducten."
   deals:
     name: "Aanbiedingen"
     description: "Luiers in de aanbieding, folderaanbiedingen en supermarktprijzen (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn en meer), via Luier.nl, Luieraanbieding.nl, Voordeelmuis en Checkjebon. Geen account nodig."

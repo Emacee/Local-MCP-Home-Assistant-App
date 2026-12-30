@@ -1,6 +1,7 @@
 // The tool, in the form core/local.mjs expects.
 import { BROWSER_SHOPS, searchBrowserShops } from "./browser-shops.mjs";
 import { elektramat, toolstation } from "./shops.mjs";
+import { checkAll, found } from "../../core/progress.mjs";
 
 export const version = "1.0.0";
 
@@ -70,9 +71,11 @@ export async function call(name, args) {
   return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
 }
 
-/** For the button on the status page: every shop that is on, one question. */
-export async function testShops() {
+/** For the button on the status page: one question to every shop that is on, with progress. */
+export async function testShops(progress) {
   if (!on().length) return "geen winkel aan: zet Toolstation, Hornbach of Elektramat aan in de configuratie";
-  const r = await searchProducts({ query: "schroevendraaier", max_results: 1 });
-  return r.shops.map((s) => `${s.shop}: ${s.error ? `fout (${s.error})` : `${s.found} gevonden`}`).join("; ");
+  const Q = "schroevendraaier";
+  return checkAll(progress, on().map((s) => (BROWSER_SHOPS.includes(s)
+    ? { label: s.shop, note: "via de browser, tot een minuut", run: async () => found((await searchBrowserShops(settings, Q, (id) => id === s.id))[0], "producten") }
+    : { label: s.shop, run: async () => found(await ask(s.shop, s.read(Q)), "producten") })));
 }

@@ -25,6 +25,41 @@ export function ask(mcp, method, path, body) {
   });
 }
 
+// Buttons start a job and the card follows it, without leaving the page.
+// Without scripts, the form posts and the page shows the job after a reload.
+const JOB_SCRIPT = `
+const box = (form) => form.parentElement.querySelector('.job[data-job="' + form.getAttribute("action") + '"]');
+async function follow(el) {
+  const url = el.dataset.job;
+  const button = document.querySelector('form.action[action="' + url + '"] button');
+  if (button) button.disabled = true;
+  for (;;) {
+    try {
+      const r = await (await fetch(url, { headers: { accept: "application/json" }, cache: "no-store" })).json();
+      el.innerHTML = r.html ?? "";
+      if (!r.running) break;
+    } catch { el.innerHTML = '<p class="bad">De voortgang is niet te lezen; laad de pagina opnieuw.</p>'; break; }
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+  if (button) button.disabled = false;
+}
+for (const form of document.querySelectorAll("form.action")) {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const el = box(form);
+    el.innerHTML = '<progress></progress> <span class="small">gestart…</span>';
+    try {
+      const r = await (await fetch(form.getAttribute("action"), { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams(new FormData(form)) })).json();
+      el.innerHTML = r.html ?? "";
+      const field = form.querySelector("input[name=value]");
+      if (field) field.value = "";
+      if (r.running) follow(el);
+    } catch { el.innerHTML = '<p class="bad">Kon de actie niet starten.</p>'; }
+  });
+}
+for (const el of document.querySelectorAll(".job[data-running]")) follow(el);
+`;
+
 const STYLE = `
   :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); }
   body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 780px; margin: 1.5rem auto; padding: 0 1rem; }
@@ -38,7 +73,28 @@ const STYLE = `
   form { display: inline-flex; gap: .4rem; margin: .3rem .4rem .3rem 0; } form input { padding: .4rem .5rem; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; }
   .small { font-size: .85rem; opacity: .8; } details { margin: .4rem 0; } a { color: inherit; }
   .banner { border: 1px solid; border-radius: 6px; padding: .6rem .8rem; }
+  progress { width: min(18rem, 60%); vertical-align: middle; } .steps { list-style: none; padding: 0; margin: .3rem 0; } .steps li { margin: .15rem 0; }
+  .job p { margin: .3rem 0; } .spin { display: inline-block; animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
   table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--line); font-size: .9rem; }`;
+
+const ICON = { pending: ["off", "○"], running: ["warn spin", "◌"], ok: ["ok", "✓"], bad: ["bad", "✗"] };
+const clock = (ms) => new Date(ms).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: process.env.TZ || "Europe/Amsterdam" });
+
+/** The progress of an action's last job: a bar, a line per step, the result. */
+export function jobHtml(job) {
+  if (!job) return "";
+  const steps = job.steps ?? [];
+  const settled = steps.filter((st) => st.state === "ok" || st.state === "bad").length;
+  const bar = job.running
+    ? (steps.length ? `<progress max="${steps.length}" value="${settled}"></progress> <span class="small">${settled} van ${steps.length}</span>` : `<progress></progress> <span class="small">bezig…</span>`)
+    : "";
+  const lines = steps.map((st) => `<li><span class="${ICON[st.state][0]}">${ICON[st.state][1]}</span> <b>${h(st.label)}</b>${st.text ? ` <span class="small">${h(st.text)}</span>` : ""}</li>`).join("");
+  // Some steps failed: the job ran, but not everything works.
+  const failed = steps.filter((st) => st.state === "bad").length;
+  const tone = !job.ok || (steps.length && failed === steps.length) ? ["bad", "✗"] : failed ? ["warn", "!"] : ["ok", "✓"];
+  const result = job.running ? "" : `<p class="${tone[0]}">${tone[1]} ${h(job.text || (job.ok ? "klaar" : "mislukt"))} <span class="small">(${h(clock(job.finished))})</span></p>`;
+  return `${bar}${lines ? `<ul class="steps">${lines}</ul>` : ""}${result}`;
+}
 
 function card(mcp, status, base) {
   const addresses = mcp.modes.map((mode) => {
@@ -46,14 +102,15 @@ function card(mcp, status, base) {
     return `<div class="row"><b>${LABEL[mode]}</b><input class="mono" readonly value="${h(url)}" onclick="this.select()"><span class="small">${status.tools?.[mode]?.length ?? 0} tools</span></div>`;
   }).join("");
   const account = (status.account ?? []).map((a) => `<p><span class="${h(a.state)}">●</span> ${h(a.text)}</p>`).join("");
-  const actions = (status.actions ?? []).map((a) => `<form method="post" action="action/${h(mcp.id)}/${h(a.name)}">${a.input ? `<input name="value" placeholder="${h(a.input)}" autocomplete="one-time-code" required>` : ""}<button>${h(a.label)}</button></form>`).join("");
+  const actions = (status.actions ?? []).map((a) => `<form class="action" method="post" action="action/${h(mcp.id)}/${h(a.name)}">${a.input ? `<input name="value" placeholder="${h(a.input)}" autocomplete="one-time-code" required>` : ""}<button${a.job?.running ? " disabled" : ""}>${h(a.label)}</button></form>`).join("");
+  const jobs = (status.actions ?? []).map((a) => `<div class="job" data-job="action/${h(mcp.id)}/${h(a.name)}"${a.job?.running ? ' data-running="1"' : ""}>${jobHtml(a.job)}</div>`).join("");
   const logins = (status.logins ?? []).map((l) => `<a href="login/${h(mcp.id)}/${h(l.id)}/"><button type="button">Inloggen bij ${h(l.label)}</button></a>
   <form method="post" action="login/${h(mcp.id)}/${h(l.id)}/forget" onsubmit="return confirm('De bewaarde sessie van ${h(l.label)} vergeten?')"><button class="small">Vergeet sessie</button></form>`).join("");
   const list = (names) => names.map((n) => `<code>${h(n)}</code>`).join(", ") || "geen";
   const s = status.source ?? {};
   const state = status.running ? ["ok", "draait"] : status.error || !mcp.onDemand ? ["bad", "draait niet"] : ["off", "slaapt, start bij gebruik"];
   return `<section><h2>${h(mcp.title)} <span class="small ${state[0]}">● ${state[1]}</span></h2>
-  ${status.error ? `<p class="bad">${h(status.error)}</p>` : ""}${account}${addresses}${actions}${logins}
+  ${status.error ? `<p class="bad">${h(status.error)}</p>` : ""}${account}${addresses}${actions}${jobs}${logins}
   <details><summary class="small">Tools</summary><p class="small">Lezen: ${list(status.tools?.read ?? [])}</p>
   ${mcp.modes.includes("write") ? `<p class="small">Schrijven: ${list(status.tools?.write ?? [])}</p>` : ""}
   <p class="small">Verborgen: ${(status.withheld ?? []).map((w) => `<code>${h(w.tool)}</code> (${h(w.reason)})`).join(", ") || "geen"}</p></details>
@@ -151,6 +208,7 @@ ${mcps.map((mcp, i) => card(mcp, statuses[i], base)).join("") || "<p>Er staat no
 <section><h2>Gekoppelde clients</h2>${rows ? `<table><tr><th>Client</th><th>Onderdeel</th><th>Terug naar</th></tr>${rows}</table>
 <form method="post" action="revoke" onsubmit="return confirm('Alle koppelingen intrekken? Je moet ze daarna opnieuw goedkeuren.')"><button>Trek alles in</button></form>` : "<p>Nog geen.</p>"}
 <p class="small">Bij het koppelen vraagt de client om het <code>access_token</code> van het tabblad Configuratie. Elke koppeling geldt voor één onderdeel.</p></section>
+<script>${JOB_SCRIPT}</script>
 </body></html>`);
   });
   // Signing in in the MCP's own browser (core/login.mjs). The page shows a
@@ -193,13 +251,24 @@ ${mcps.map((mcp, i) => card(mcp, statuses[i], base)).join("") || "<p>Er staat no
     });
   }
   // Relative redirects: under ingress the page has a path of its own.
+  // A button starts a job in the MCP; its card shows the progress.
+  const job = (mcp, result) => (result.job ? { running: result.job.running, html: jobHtml(result.job) }
+    : { running: false, html: jobHtml({ running: false, ok: false, text: result.text ?? "geen antwoord", finished: Date.now() }) });
   app.post("/action/:id/:name", async (req, res) => {
     const mcp = mcps.find((m) => m.id === req.params.id);
     if (!mcp) return res.sendStatus(404);
     const result = await ask(mcp, "POST", `/internal/action/${encodeURIComponent(req.params.name)}`, { value: req.body?.value })
       .catch((err) => ({ ok: false, text: err.message }));
-    banner = { ...result, title: mcp.title };
+    if (req.get("accept")?.includes("application/json")) return res.set("Cache-Control", "no-store").json(job(mcp, result));
+    if (!result.job) banner = { ...result, title: mcp.title };
     res.redirect(303, "../../");
+  });
+  app.get("/action/:id/:name", async (req, res) => {
+    const mcp = mcps.find((m) => m.id === req.params.id);
+    if (!mcp) return res.sendStatus(404);
+    const result = await ask(mcp, "GET", `/internal/action/${encodeURIComponent(req.params.name)}`)
+      .catch((err) => ({ ok: false, text: err.message }));
+    res.set("Cache-Control", "no-store").json(result.job === null ? { running: false, html: "" } : job(mcp, result));
   });
   app.post("/revoke", (_req, res) => {
     oauth.revokeAll();
