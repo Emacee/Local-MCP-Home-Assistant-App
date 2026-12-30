@@ -22,6 +22,7 @@
 | `/tyres/read/mcp` | Tyres |
 | `/diy/read/mcp` | DIY shops (Bouwmarkt) |
 | `/solar/read/mcp` | Solar (Zonnepanelen) |
+| `/fashion/read/mcp` | Clothing (Kleding) |
 | `/deals/read/mcp` | Deals |
 | `/ikea/read/mcp` | IKEA |
 | `/airbnb/read/mcp` | Airbnb |
@@ -146,6 +147,11 @@ Car parts can also ask **Carpardoo**, **Winparts**, **AUTODOC** and **Mister-Aut
 - **Stralend Groen** has about 8000 products, too many to keep a list, so the MCP asks the shop's public product list (WooCommerce's Store API), which its robots.txt leaves open; it closes only the search page. Prices are as its pages show them, with 0 % VAT for solar products. Products marked *2ekans* are second-hand or returned.
 
 Zonnefabriek isn't in it: its site shows products without prices.
+
+**Clothing** (`fashion`, *Kleding* on the app's page) searches clothing, shoes and accessories at **Otrium** and **Zalando**. It needs no account and can't order anything.
+
+- **Otrium** is on. Its own search runs in the browser, so the MCP reads the brand pages: `search_otrium` takes a brand (see `list_otrium_brands`), optionally women, men or kids, words that must be in the name or category (Dutch or English: *schoenen*, *jas*, *zwart*), a size and a highest price. It gives the price, the price before, the discount and the sizes that are still available, cheapest first. Shoes have EU sizes; jeans are `W32 L32`, also found as `32/32`. A brand with many products is read up to 360 of them; narrow with women, men or kids.
+- **Zalando** is off. It refuses automated visitors, so `search_zalando` goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against Zalando's terms, and Zalando can block your IP address. It was written without access to Zalando's pages: **Test de winkels** on the app's page shows whether it works.
 
 **Deals** (`deals`) needs no account and has no other options. Without `shops` it looks at Kruidvat, Trekpleister, PLUS, Lidl and Albert Heijn. `diaper_deals` gives diapers on offer by price per diaper (Luier.nl and Luieraanbieding.nl) with this week's folder deals (Voordeelmuis). `folder_deals` searches the folders by keyword. `compare_prices` and `cheapest_basket` use the shelf prices of Checkjebon.nl to compare a product or a whole shopping list across supermarkets. Voordeelmuis asks for 10 minutes between requests, so a new keyword can be refused for a few minutes; a keyword asked in the last 12 hours is answered from memory. `new` marks deals that no earlier call returned. **Test de sites** on the app's page asks every site once. See [its README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/deals) for what it leaves out, Folderz among them.
 

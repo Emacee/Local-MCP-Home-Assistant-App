@@ -17,6 +17,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Tyres](local_mcp/mcps/tyres/) | yes | – | written for this app | MIT |
 | [DIY shops](local_mcp/mcps/diy/) | yes | – | written for this app; Hornbach needs the browser app | MIT |
 | [Solar](local_mcp/mcps/solar/) | yes | – | written for this app | MIT |
+| [Clothing](local_mcp/mcps/fashion/) | yes | – | written for this app; Zalando needs the browser app | MIT |
 | [Deals](local_mcp/mcps/deals/) | yes | – | written for this app, prices from [Checkjebon](https://github.com/supermarkt/checkjebon) | MIT |
 | [IKEA](local_mcp/mcps/ikea/) | yes | – | [ikea-mcp](https://github.com/taejin5314/ikea-mcp) by taejin5314 | MIT |
 | [Airbnb](local_mcp/mcps/airbnb/) | yes | – | [mcp-server-airbnb](https://github.com/openbnb-org/mcp-server-airbnb) by OpenBnB | MIT |

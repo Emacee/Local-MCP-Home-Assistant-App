@@ -172,6 +172,18 @@ configuration:
       stralendgroen:
         name: "Stralend Groen"
         description: "Doorzocht via de openbare productlijst van de winkel (WooCommerce Store API); prijzen zoals hun pagina's ze tonen, met 0 % btw voor zonne-energieproducten."
+  fashion:
+    name: "Kleding"
+    description: "Kleding, schoenen en accessoires bij Otrium (de outlet; per merk, met maten) en Zalando. Geen account nodig."
+    fields:
+      enabled:
+        name: "Aan"
+      otrium:
+        name: "Otrium"
+        description: "Leest de merkpagina's van Otrium; hun robots.txt staat dat toe."
+      zalando:
+        name: "Zalando"
+        description: "Zalando houdt bots tegen; dit gaat via de app Local MCP Browser en duurt tot een minuut. Aanzetten gaat mogelijk tegen hun voorwaarden in; ze kunnen je IP-adres blokkeren."
   deals:
     name: "Aanbiedingen"
     description: "Luiers in de aanbieding, folderaanbiedingen en supermarktprijzen (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn en meer), via Luier.nl, Luieraanbieding.nl, Voordeelmuis en Checkjebon. Geen account nodig."
