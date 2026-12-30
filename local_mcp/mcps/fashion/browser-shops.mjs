@@ -1,4 +1,4 @@
-// Zalando and Uniqlo refuse automated visitors, so they are read through the
+// Zalando, Uniqlo and Suitsupply refuse automated visitors, so they are read through the
 // Chromium of this MCP in the Local MCP Browser app, with the page reader of
 // Car parts. Each is off until its option is switched on. They were written
 // without access to the shops' pages: "Test de winkels" on the app's page
@@ -9,6 +9,8 @@ import { CHALLENGE, READ } from "../autoparts/browser-shops.mjs";
 export const BROWSER_SHOPS = {
   zalando: { shop: "Zalando", host: "zalando.nl", search: (q) => `https://www.zalando.nl/catalogus/?q=${encodeURIComponent(q)}` },
   uniqlo: { shop: "Uniqlo", host: "uniqlo.com", search: (q) => `https://www.uniqlo.com/nl/nl/search?q=${encodeURIComponent(q)}` },
+  // Suitsupply's robots.txt closes its search page to bots.
+  suitsupply: { shop: "Suitsupply", host: "suitsupply.com", search: (q) => `https://suitsupply.com/nl-nl/search?q=${encodeURIComponent(q)}` },
 };
 
 const CACHE_MS = 10 * 60_000;

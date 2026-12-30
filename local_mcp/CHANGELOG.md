@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.2
+
+- Clothing can also search **Suitsupply**, through the Local MCP Browser app. It is off by default: Suitsupply refuses automated visitors, and its robots.txt closes its search page to bots.
+
 ## 0.19.1
 
 - Clothing can also search **Uniqlo**, through the Local MCP Browser app. It is off by default, like Zalando.

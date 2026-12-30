@@ -35,6 +35,8 @@ test("Zalando is off and Otrium on by default; a browser only for Zalando", asyn
   configure({ options: {} });
   await assert.rejects(run("search_zalando", { query: "sneakers" }), /Zalando is switched off/);
   await assert.rejects(run("search_uniqlo", { query: "trui" }), /Uniqlo is switched off/);
+  await assert.rejects(run("search_suitsupply", { query: "pak" }), /Suitsupply is switched off/);
+  assert.match(fashion.status({ options: { suitsupply: true, browser: { token: "t" } } })[1].text, /robots\.txt verbiedt/);
   assert.equal(fashion.browser({ uniqlo: true }), true);
   assert.equal(fashion.status({ options: { zalando: true, uniqlo: true, browser: { token: "t" } } }).filter((s) => s.state === "warn").length, 2, "a warning per browser shop");
   assert.equal(fashion.browser({}), false);
