@@ -303,6 +303,8 @@ try {
     const fashion = await connect("fashion/read", tokens["fashion/read"].access_token);
     const zal = await fashion.callTool({ name: "search_zalando", arguments: { query: "sneakers" } });
     assert.ok(zal.isError && /Zalando is switched off/.test(zal.content[0].text), "Zalando is off unless switched on");
+    const uq = await fashion.callTool({ name: "search_uniqlo", arguments: { query: "trui" } });
+    assert.ok(uq.isError && /Uniqlo is switched off/.test(uq.content[0].text), "Uniqlo is off unless switched on");
     const otr = await fashion.callTool({ name: "search_otrium", arguments: { brand: "Nike" } });
     assert.ok(otr.isError && /Otrium is switched off/.test(otr.content[0].text), "Otrium can be switched off");
     await fashion.close();
