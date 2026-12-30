@@ -30,3 +30,33 @@ test("the browser settings reach the source, and the token is a secret", () => {
   assert.deepEqual(chrono24.secrets({ browser: { token: "secret-token" } }), ["secret-token"]);
   assert.equal(chrono24.status({ options: {} })[0].state, "warn");
 });
+
+// Cloudflare's check: a 403 first, then the real page. The source must get the
+// status of the real page (local_mcp/mcps/chrono24/check.mjs).
+import { EventEmitter } from "node:events";
+process.env.CHECK_MS = "4000";
+const { patchPage } = await import("../local_mcp/mcps/chrono24/check.mjs");
+const frame = {};
+const answer = (status) => ({ status: () => status, request: () => ({ isNavigationRequest: () => true }), frame: () => frame });
+function fakePage(script) {
+  const page = new EventEmitter();
+  let checkUp = false;
+  page.mainFrame = () => frame;
+  page.title = async () => (checkUp ? "Just a moment..." : "Chrono24");
+  page.evaluate = async () => checkUp;
+  page.goto = async () => {
+    const first = answer(script.first);
+    checkUp = script.check;
+    page.emit("response", first);
+    if (script.clearsAfterMs != null) setTimeout(() => { checkUp = false; page.emit("response", answer(200)); }, script.clearsAfterMs);
+    return first;
+  };
+  return patchPage(page);
+}
+
+test("after Cloudflare's check, goto gives the status of the real page", async () => {
+  assert.equal((await fakePage({ first: 403, check: true, clearsAfterMs: 1500 }).goto("https://www.chrono24.com/")).status(), 200);
+  assert.equal((await fakePage({ first: 200, check: false }).goto("https://www.chrono24.com/")).status(), 200, "a normal page at once");
+  assert.equal((await fakePage({ first: 403, check: false }).goto("https://www.chrono24.com/")).status(), 403, "a real refusal stays one");
+  assert.equal((await fakePage({ first: 403, check: true }).goto("https://www.chrono24.com/")).status(), 403, "a check that never passes stays a 403");
+});

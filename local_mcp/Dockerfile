@@ -31,7 +31,7 @@ COPY mcps/airbnb/source.yaml mcps/airbnb/build.sh /build/mcp/
 RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/airbnb
 
 FROM tools AS chrono24
-COPY mcps/chrono24/source.yaml mcps/chrono24/build.sh mcps/chrono24/browser.mjs /build/mcp/
+COPY mcps/chrono24/source.yaml mcps/chrono24/build.sh mcps/chrono24/browser.mjs mcps/chrono24/check.mjs /build/mcp/
 RUN /build/fetch-source.sh /build/mcp/source.yaml /build/src && /build/mcp/build.sh /build/src /app/mcps/chrono24
 
 FROM tools AS rdw
