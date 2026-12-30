@@ -1,5 +1,5 @@
 name: "Local MCP"
-version: "0.19.0"
+version: "0.19.2"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
@@ -102,6 +102,8 @@ options:
     enabled: false
     otrium: true
     zalando: false
+    uniqlo: false
+    suitsupply: false
   deals:
     enabled: false
   ikea:
@@ -197,6 +199,8 @@ schema:
     enabled: bool
     otrium: bool
     zalando: bool
+    uniqlo: bool
+    suitsupply: bool
   deals:
     enabled: bool
   ikea:

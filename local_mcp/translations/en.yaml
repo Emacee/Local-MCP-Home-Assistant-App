@@ -174,7 +174,7 @@ configuration:
         description: "Searched through the shop's public product list (WooCommerce Store API); prices as its pages show them, with 0 % VAT for solar products."
   fashion:
     name: "Clothing"
-    description: "Clothing, shoes and accessories at Otrium (the outlet; searched per brand, with sizes) and Zalando. No account needed."
+    description: "Clothing, shoes and accessories at Otrium (the outlet; searched per brand, with sizes), Zalando, Uniqlo and Suitsupply. No account needed."
     fields:
       enabled:
         name: "On"
@@ -184,6 +184,12 @@ configuration:
       zalando:
         name: "Zalando"
         description: "Zalando keeps bots out; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
+      uniqlo:
+        name: "Uniqlo"
+        description: "Uniqlo keeps bots out; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
+      suitsupply:
+        name: "Suitsupply"
+        description: "Suitsupply keeps bots out and its robots.txt forbids bots its search page; this goes through the Local MCP Browser app and takes up to a minute. Switching it on goes against that and possibly against their terms; they can block your IP address."
   deals:
     name: "Deals"
     description: "Diapers on offer, folder deals and supermarket prices (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn and more), from Luier.nl, Luieraanbieding.nl, Voordeelmuis and Checkjebon. No account needed."
