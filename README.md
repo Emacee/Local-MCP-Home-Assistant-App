@@ -25,6 +25,7 @@ One Home Assistant app for all your MCP servers. Switch each one on in the app's
 | [Genius](local_mcp/mcps/genius/) | yes | – | written for this app, on the [Genius API](https://docs.genius.com); tools after [genius-mcp](https://github.com/jchoi2x/genius-mcp) by jchoi2x | MIT |
 | [RDW](local_mcp/mcps/rdw/) | yes | – | [RDW-MCP](https://github.com/jodur/RDW-MCP) by jodur, on the RDW's open data | MIT |
 | [ESPHome](local_mcp/mcps/esphome/) | yes | optional | [ESPHome Device Builder](https://github.com/esphome/device-builder) by ESPHome; not included, runs as its own app | Apache-2.0 |
+| [Home Assistant](local_mcp/mcps/homeassistant/) | yes | optional | [ha-mcp](https://github.com/homeassistant-ai/ha-mcp) by homeassistant-ai; not included, runs as its own app | MIT |
 
 ## Install
 

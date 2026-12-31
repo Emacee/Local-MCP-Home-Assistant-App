@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.19.4
+## 0.20.0
+
+- New MCP Home Assistant: passes on the MCP of the Home Assistant MCP Server app (ha-mcp) behind this app's sign-in, so its webhook proxy is no longer needed. The read tools are on the read address; the write tools come on the write address with `allow_write`.
+- Autobanden: a switch per shop (Autobandenmarkt, BandenConcurrent, Euromaster) on the Configuration tab. All are on by default.
+
+## 0.19.4 (not released)
 
 - Autobanden: a switch per shop (Autobandenmarkt, BandenConcurrent, Euromaster) on the Configuration tab. All are on by default.
 

@@ -113,6 +113,8 @@ if (useCatalog && fs.existsSync(catalogFile)) {
 // Loaded only when used, to keep the other kind of worker small.
 const upstream = mcp.local
   ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn, settings: { options, home, log } })
+  : mcp.remote
+    ? (await import("./remote.mjs")).createRemote({ ...mcp.remote(options), log, onConnect: learn })
   : mcp.entry
     ? (await import("./inprocess.mjs")).createInProcess({ ...mcp.entry(folder), env: mcp.env(options, home, bridge), home, log, redact, onConnect: learn })
     : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
@@ -196,6 +198,12 @@ for (const mode of mcp.modes(options)) {
 
 const context = {
   options, log, home,
+  /** Connects anew and gives the tools as judged: [{ name, mode }]. */
+  async reconnect() {
+    await upstream.close();
+    await upstream.connect();
+    return [...allowed.entries()].map(([name, t]) => ({ name, mode: t.mode }));
+  },
   async call(name, args = {}) {
     const result = await upstream.request({ method: "tools/call", params: { name, arguments: args } }, T.CallToolResultSchema);
     const text = redact(result.content?.find((c) => c.type === "text")?.text ?? "");

@@ -30,6 +30,7 @@
 | `/genius/read/mcp` | Genius |
 | `/rdw/read/mcp` | RDW (kentekens) |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
+| `/homeassistant/read/mcp`, `/homeassistant/write/mcp` | Home Assistant (ha-mcp) |
 
 A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
 
@@ -178,6 +179,13 @@ The browser keeps no state of its own: every start has an empty profile. Chrono2
 `secrets.yaml` can't be read. A password typed directly in a device's YAML can, so use `!secret`. Home Assistant ends a call after 60 seconds; follow a long compile with `get_job`.
 
 These permissions are the upper limit. Within it you switch reading and writing on and off per client.
+
+**Home Assistant** (`homeassistant`) passes on the MCP of the [Home Assistant MCP Server](https://github.com/homeassistant-ai/ha-mcp) app (ha-mcp), behind this app's sign-in. It doesn't need ha-mcp's webhook proxy: once this address works, you can stop that app and remove its webhook from your clients. The ha-mcp app itself must keep running.
+
+- `url`: the address ha-mcp shows in its log at start-up as **MCP Server URL**, such as `http://192.168.1.100:9583/private_…`. The part after the port is a secret, so keep it in this option only. It never appears in this app's logs or on its page.
+- `allow_write`: off by default. Then only the tools that ha-mcp marks as read-only are offered, on the read address. On: the other tools come on the write address, such as switching devices and changing automations or settings.
+- ha-mcp's own settings still apply. Its **read-only mode** and its list of disabled tools also apply here.
+- **Test de verbinding** on the app's page connects again and counts the tools per address.
 
 ## Security
 
