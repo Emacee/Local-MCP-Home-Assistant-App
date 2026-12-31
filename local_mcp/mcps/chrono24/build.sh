@@ -14,4 +14,4 @@ rm -rf node_modules/@modelcontextprotocol
 mkdir -p "$2/server"
 # build/index.js reads its version from ../package.json, so the same layout.
 cp -R build node_modules package.json LICENSE "$2/server/"
-cp "$here/browser.mjs" "$2/server/browser.mjs"
+cp "$here/browser.mjs" "$here/check.mjs" "$2/server/"

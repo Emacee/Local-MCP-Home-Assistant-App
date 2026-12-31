@@ -10,9 +10,16 @@
 // - chromium.launch(): only to read the browser's version.
 // After BROWSER_IDLE_MINUTES without a request the context closes, so the
 // browser app can stop Chromium; the source opens a new one at its next call.
+//
+// page.goto: Cloudflare first answers 403 (or 503) with its check; once the
+// check passes, the page reloads with the real one. The source waits for that,
+// but then still sees the status of the first answer and throws the good page
+// away as "HTTP 403". So after a 403 or 503, goto here waits for the check to
+// pass and returns the answer of the last navigation of the page.
 import fs from "node:fs";
 import path from "node:path";
 import { chromium as playwright } from "playwright-core";
+import { patchPage } from "./check.mjs";
 
 const IDLE_MS = Math.max(1, Number(process.env.BROWSER_IDLE_MINUTES ?? 3)) * 60_000;
 const SAVE_EVERY_MS = 60_000;
@@ -42,6 +49,10 @@ async function launchPersistentContext(profileDir, options = {}) {
     ...(options.locale ? { locale: options.locale } : {}),
     ...(options.viewport ? { viewport: options.viewport } : {}),
   });
+  for (const page of context.pages()) patchPage(page);
+  context.on("page", patchPage);
+  const newPage = context.newPage.bind(context);
+  context.newPage = async (...args) => patchPage(await newPage(...args));
   const save = () => context.storageState({ path: stateFile }).catch(() => undefined);
   const saver = setInterval(save, SAVE_EVERY_MS);
   saver.unref();

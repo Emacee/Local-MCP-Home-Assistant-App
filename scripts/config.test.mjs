@@ -43,3 +43,25 @@ test("every option of every MCP has a name in Dutch and English", () => {
     }
   }
 });
+
+test("the MCPs in the configuration are in alphabetical order of their Dutch name", async () => {
+  const { MCP_IDS } = await import("../local_mcp/core/registry.mjs");
+  const nl = fs.readFileSync(new URL("../local_mcp/translations/nl.yaml", import.meta.url), "utf8");
+  const name = Object.fromEntries([...nl.matchAll(/^  ([a-z0-9_]+):\n    name: "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
+  const collator = new Intl.Collator("nl", { sensitivity: "base" });
+  const order = (file, section) => {
+    const lines = fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8").split("\n");
+    const start = lines.indexOf(`${section}:`);
+    const ids = [];
+    for (let i = start + 1; i < lines.length && (lines[i] === "" || lines[i].startsWith(" ")); i++) {
+      const m = /^  ([a-z0-9_]+):\s*$/.exec(lines[i]);
+      if (m && MCP_IDS.includes(m[1])) ids.push(m[1]);
+    }
+    return ids;
+  };
+  for (const [file, section] of [["local_mcp/config.yaml", "options"], ["local_mcp/config.yaml", "schema"], ["local_mcp/translations/nl.yaml", "configuration"], ["local_mcp/translations/en.yaml", "configuration"]]) {
+    const ids = order(file, section);
+    assert.equal(ids.length, MCP_IDS.length, `${file} ${section}: every MCP`);
+    assert.deepEqual(ids, [...ids].sort((a, b) => collator.compare(name[a], name[b])), `${file} ${section}`);
+  }
+});

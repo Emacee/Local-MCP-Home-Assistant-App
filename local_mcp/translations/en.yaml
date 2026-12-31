@@ -16,6 +16,166 @@ configuration:
   browser_token:
     name: "Browser token"
     description: "Filled in by itself from the Local MCP Browser app. Clear it to fetch it again."
+  deals:
+    name: "Deals"
+    description: "Diapers on offer, folder deals and supermarket prices (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn and more), from Luier.nl, Luieraanbieding.nl, Voordeelmuis and Checkjebon. No account needed."
+    fields:
+      enabled:
+        name: "On"
+  airbnb:
+    name: "Airbnb"
+    description: "Search stays and read the details of a listing. No account needed. Airbnb's robots.txt disallows this for bots: without 'Ignore robots.txt' every question gives an error."
+    fields:
+      enabled:
+        name: "On"
+      ignore_robots_txt:
+        name: "Ignore robots.txt"
+        description: "Needed to search. This goes against what Airbnb asks and possibly its terms; Airbnb can block your IP address."
+  autoparts:
+    name: "Car parts"
+    description: "Compare part prices by part number at Motointegrator and MijnAutoOnderdelen, and optionally Carpardoo, Winparts, AUTODOC and Mister-Auto. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      carpardoo:
+        name: "Carpardoo (ignore robots.txt)"
+        description: "Carpardoo's robots.txt disallows search by bots. Switching this on goes against that and possibly their terms; the shop can block your IP address."
+      winparts:
+        name: "Winparts (ignore robots.txt, browser)"
+        description: "Through the Local MCP Browser app. Winparts' robots.txt disallows search by bots and the site keeps them out with a check; switching this on goes against that."
+      autodoc:
+        name: "AUTODOC (ignore robots.txt, browser)"
+        description: "Through the Local MCP Browser app. AUTODOC's robots.txt disallows search by bots and the site refuses them; switching this on goes against that."
+      mister_auto:
+        name: "Mister-Auto (ignore robots.txt, browser)"
+        description: "Through the Local MCP Browser app. Mister-Auto's robots.txt disallows search by bots; switching this on goes against that."
+  tyres:
+    name: "Tyres"
+    description: "Compare tyre prices by size and season at Autobandenmarkt, BandenConcurrent and Euromaster. No account needed."
+    fields:
+      enabled:
+        name: "On"
+  autoscout24:
+    name: "AutoScout24"
+    description: "Search cars, prices and dealers. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      market:
+        name: "Country"
+        description: "Which AutoScout24 site to search; com is the international one."
+  diy:
+    name: "DIY shops"
+    description: "Products, prices and availability at Toolstation, Hornbach and Elektramat. No account needed. Every shop has its own switch and is off: their search pages are closed to bots."
+    fields:
+      enabled:
+        name: "On"
+      toolstation:
+        name: "Toolstation"
+        description: "Toolstation's robots.txt forbids bots its search page. Switching it on goes against that and possibly against their terms; they can block your IP address."
+      hornbach:
+        name: "Hornbach"
+        description: "Hornbach keeps bots out with a check; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
+      elektramat:
+        name: "Elektramat"
+        description: "Elektramat's robots.txt forbids bots its search page. Switching it on goes against that and possibly against their terms; they can block your IP address."
+  chrono24:
+    name: "Chrono24"
+    description: "Search watches, prices and price statistics, dealers and their ratings. No account needed. Needs the Local MCP Browser app."
+    fields:
+      enabled:
+        name: "On"
+      currency:
+        name: "Currency"
+      allow_saved_searches:
+        name: "Follow searches and listings"
+        description: "Tools to keep searches and listings, check them for new listings and price changes, and delete them again, on the write address. They only store something in this MCP's own folder."
+  esphome:
+    name: "ESPHome"
+    description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."
+    fields:
+      enabled:
+        name: "On"
+      llm_api_id:
+        name: "Tool set ID"
+        description: "Last part of /api/mcp/<id> in Home Assistant."
+      allow_changes:
+        name: "Change configuration (write)"
+        description: "Create and change YAML, automations and secrets."
+      allow_install:
+        name: "Install firmware (write)"
+        description: "Compile and put it on devices."
+  fli:
+    name: "Fli"
+    description: "Search flights through Google Flights. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      default_currency:
+        name: "Currency"
+        description: "Three-letter code, for example EUR."
+      default_cabin_class:
+        name: "Cabin class"
+      max_results:
+        name: "Maximum number of results"
+  genius:
+    name: "Genius"
+    description: "Songs, artists, credits and annotations from Genius. Not the lyrics themselves: they are licensed on genius.com; every song has the link to them."
+    fields:
+      enabled:
+        name: "On"
+      api_key:
+        name: "API key"
+        description: "Free: create an API client at genius.com/api-clients and copy its 'Client Access Token'."
+  ikea:
+    name: "IKEA"
+    description: "Products, prices and live stock per IKEA store, also for a whole shopping list. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      country:
+        name: "Country"
+        description: "Which IKEA is searched when a question names no country or store."
+  fashion:
+    name: "Clothing"
+    description: "Clothing, shoes and accessories at Otrium (the outlet; searched per brand, with sizes), Zalando, Uniqlo and Suitsupply. No account needed."
+    fields:
+      enabled:
+        name: "On"
+      otrium:
+        name: "Otrium"
+        description: "Reads Otrium's brand pages, which its robots.txt allows."
+      zalando:
+        name: "Zalando"
+        description: "Zalando keeps bots out; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
+      uniqlo:
+        name: "Uniqlo"
+        description: "Uniqlo keeps bots out; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
+      suitsupply:
+        name: "Suitsupply"
+        description: "Suitsupply keeps bots out and its robots.txt forbids bots its search page; this goes through the Local MCP Browser app and takes up to a minute. Switching it on goes against that and possibly against their terms; they can block your IP address."
+  marktplaats:
+    name: "Marktplaats"
+    description: "Searching works without an account. See Documentation for the cookie."
+    fields:
+      enabled:
+        name: "On"
+      marktplaats_cookie:
+        name: "Cookie marktplaats.nl"
+      tweedehands_cookie:
+        name: "Cookie 2dehands.be"
+      allow_account_read:
+        name: "Read: own account"
+      allow_favorites:
+        name: "Write: favourites"
+      allow_messages:
+        name: "Write: send messages"
+      allow_listing_changes:
+        name: "Write: extend listings"
+      allow_bids:
+        name: "Write: bid (binding)"
+      min_interval_ms:
+        name: "Pause between requests (ms)"
   nlgov:
     name: "NL-Gov"
     description: "Dutch government open data. Works without keys; a key adds tools."
@@ -44,28 +204,6 @@ configuration:
         name: "LiDO user name"
       lido_password:
         name: "LiDO password"
-  marktplaats:
-    name: "Marktplaats"
-    description: "Searching works without an account. See Documentation for the cookie."
-    fields:
-      enabled:
-        name: "On"
-      marktplaats_cookie:
-        name: "Cookie marktplaats.nl"
-      tweedehands_cookie:
-        name: "Cookie 2dehands.be"
-      allow_account_read:
-        name: "Read: own account"
-      allow_favorites:
-        name: "Write: favourites"
-      allow_messages:
-        name: "Write: send messages"
-      allow_listing_changes:
-        name: "Write: extend listings"
-      allow_bids:
-        name: "Write: bid (binding)"
-      min_interval_ms:
-        name: "Pause between requests (ms)"
   picnic:
     name: "Picnic"
     description: "Your own Picnic account. A 2FA code is entered on the app's page."
@@ -84,19 +222,12 @@ configuration:
         name: "Write: deliveries"
       allow_account_details:
         name: "Read: account and payment details"
-  fli:
-    name: "Fli"
-    description: "Search flights through Google Flights. No account needed."
+  rdw:
+    name: "RDW"
+    description: "Everything the RDW's open data knows about a Dutch number plate: vehicle, fuel and emissions, APK history, registration dates, defects and recalls. No account needed."
     fields:
       enabled:
         name: "On"
-      default_currency:
-        name: "Currency"
-        description: "Three-letter code, for example EUR."
-      default_cabin_class:
-        name: "Cabin class"
-      max_results:
-        name: "Maximum number of results"
   pricewatch:
     name: "Tweakers Pricewatch"
     description: "Search products, specifications and shop prices. No account needed."
@@ -109,54 +240,6 @@ configuration:
     fields:
       enabled:
         name: "On"
-  autoscout24:
-    name: "AutoScout24"
-    description: "Search cars, prices and dealers. No account needed."
-    fields:
-      enabled:
-        name: "On"
-      market:
-        name: "Country"
-        description: "Which AutoScout24 site to search; com is the international one."
-  autoparts:
-    name: "Car parts"
-    description: "Compare part prices by part number at Motointegrator and MijnAutoOnderdelen, and optionally Carpardoo, Winparts, AUTODOC and Mister-Auto. No account needed."
-    fields:
-      enabled:
-        name: "On"
-      carpardoo:
-        name: "Carpardoo (ignore robots.txt)"
-        description: "Carpardoo's robots.txt disallows search by bots. Switching this on goes against that and possibly their terms; the shop can block your IP address."
-      winparts:
-        name: "Winparts (ignore robots.txt, browser)"
-        description: "Through the Local MCP Browser app. Winparts' robots.txt disallows search by bots and the site keeps them out with a check; switching this on goes against that."
-      autodoc:
-        name: "AUTODOC (ignore robots.txt, browser)"
-        description: "Through the Local MCP Browser app. AUTODOC's robots.txt disallows search by bots and the site refuses them; switching this on goes against that."
-      mister_auto:
-        name: "Mister-Auto (ignore robots.txt, browser)"
-        description: "Through the Local MCP Browser app. Mister-Auto's robots.txt disallows search by bots; switching this on goes against that."
-  tyres:
-    name: "Tyres"
-    description: "Compare tyre prices by size and season at Autobandenmarkt, BandenConcurrent and Euromaster. No account needed."
-    fields:
-      enabled:
-        name: "On"
-  diy:
-    name: "DIY shops"
-    description: "Products, prices and availability at Toolstation, Hornbach and Elektramat. No account needed. Every shop has its own switch and is off: their search pages are closed to bots."
-    fields:
-      enabled:
-        name: "On"
-      toolstation:
-        name: "Toolstation"
-        description: "Toolstation's robots.txt forbids bots its search page. Switching it on goes against that and possibly against their terms; they can block your IP address."
-      hornbach:
-        name: "Hornbach"
-        description: "Hornbach keeps bots out with a check; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
-      elektramat:
-        name: "Elektramat"
-        description: "Elektramat's robots.txt forbids bots its search page. Switching it on goes against that and possibly against their terms; they can block your IP address."
   solar:
     name: "Solar"
     description: "Solar panels, inverters, home batteries and charging points at Solar Outlet, Uwsolarinstallatie Shop and Stralend Groen, with price and availability. No account needed."
@@ -172,88 +255,5 @@ configuration:
       stralendgroen:
         name: "Stralend Groen"
         description: "Searched through the shop's public product list (WooCommerce Store API); prices as its pages show them, with 0 % VAT for solar products."
-  fashion:
-    name: "Clothing"
-    description: "Clothing, shoes and accessories at Otrium (the outlet; searched per brand, with sizes), Zalando, Uniqlo and Suitsupply. No account needed."
-    fields:
-      enabled:
-        name: "On"
-      otrium:
-        name: "Otrium"
-        description: "Reads Otrium's brand pages, which its robots.txt allows."
-      zalando:
-        name: "Zalando"
-        description: "Zalando keeps bots out; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
-      uniqlo:
-        name: "Uniqlo"
-        description: "Uniqlo keeps bots out; this goes through the Local MCP Browser app and takes up to a minute. Switching it on possibly goes against their terms; they can block your IP address."
-      suitsupply:
-        name: "Suitsupply"
-        description: "Suitsupply keeps bots out and its robots.txt forbids bots its search page; this goes through the Local MCP Browser app and takes up to a minute. Switching it on goes against that and possibly against their terms; they can block your IP address."
-  deals:
-    name: "Deals"
-    description: "Diapers on offer, folder deals and supermarket prices (Kruidvat, Trekpleister, PLUS, Lidl, Albert Heijn and more), from Luier.nl, Luieraanbieding.nl, Voordeelmuis and Checkjebon. No account needed."
-    fields:
-      enabled:
-        name: "On"
-  ikea:
-    name: "IKEA"
-    description: "Products, prices and live stock per IKEA store, also for a whole shopping list. No account needed."
-    fields:
-      enabled:
-        name: "On"
-      country:
-        name: "Country"
-        description: "Which IKEA is searched when a question names no country or store."
-  airbnb:
-    name: "Airbnb"
-    description: "Search stays and read the details of a listing. No account needed. Airbnb's robots.txt disallows this for bots: without 'Ignore robots.txt' every question gives an error."
-    fields:
-      enabled:
-        name: "On"
-      ignore_robots_txt:
-        name: "Ignore robots.txt"
-        description: "Needed to search. This goes against what Airbnb asks and possibly its terms; Airbnb can block your IP address."
-  chrono24:
-    name: "Chrono24"
-    description: "Search watches, prices and price statistics, dealers and their ratings. No account needed. Needs the Local MCP Browser app."
-    fields:
-      enabled:
-        name: "On"
-      currency:
-        name: "Currency"
-      allow_saved_searches:
-        name: "Follow searches and listings"
-        description: "Tools to keep searches and listings, check them for new listings and price changes, and delete them again, on the write address. They only store something in this MCP's own folder."
-  genius:
-    name: "Genius"
-    description: "Songs, artists, credits and annotations from Genius. Not the lyrics themselves: they are licensed on genius.com; every song has the link to them."
-    fields:
-      enabled:
-        name: "On"
-      api_key:
-        name: "API key"
-        description: "Free: create an API client at genius.com/api-clients and copy its 'Client Access Token'."
-  rdw:
-    name: "RDW"
-    description: "Everything the RDW's open data knows about a Dutch number plate: vehicle, fuel and emissions, APK history, registration dates, defects and recalls. No account needed."
-    fields:
-      enabled:
-        name: "On"
-  esphome:
-    name: "ESPHome"
-    description: "Devices, YAML, logs and firmware of ESPHome Device Builder. Needs the Model Context Protocol (with ESPHome) and Model Context Protocol Server integrations in Home Assistant."
-    fields:
-      enabled:
-        name: "On"
-      llm_api_id:
-        name: "Tool set ID"
-        description: "Last part of /api/mcp/<id> in Home Assistant."
-      allow_changes:
-        name: "Change configuration (write)"
-        description: "Create and change YAML, automations and secrets."
-      allow_install:
-        name: "Install firmware (write)"
-        description: "Compile and put it on devices."
 network:
   8110/tcp: "MCP and sign-in"

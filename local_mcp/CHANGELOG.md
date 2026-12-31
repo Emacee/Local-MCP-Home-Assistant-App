@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.3
+
+- The MCPs on the Configuration tab are in alphabetical order.
+- Chrono24: after Cloudflare's check passed, the source still saw the 403 of the check and gave the error "Upstream returned HTTP 403". The page it then shows is used now.
+
 ## 0.19.2
 
 - Clothing can also search **Suitsupply**, through the Local MCP Browser app. It is off by default: Suitsupply refuses automated visitors, and its robots.txt closes its search page to bots.
