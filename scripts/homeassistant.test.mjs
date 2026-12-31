@@ -7,13 +7,9 @@ import { createRedact } from "../local_mcp/core/util.mjs";
 const URL_ = "http://192.168.1.100:9583/private_abcdef0123456789";
 const tool = (readOnlyHint) => ({ name: "t", annotations: readOnlyHint === undefined ? {} : { readOnlyHint } });
 
-test("ha-mcp's own hint decides the address; writing needs allow_write", () => {
-  assert.deepEqual(ha.classify(tool(true), {}), { mode: "read" });
-  assert.equal(ha.classify(tool(false), {}).mode, undefined);
-  assert.deepEqual(ha.classify(tool(false), { allow_write: true }), { mode: "write" });
-  assert.equal(ha.classify(tool(undefined), { allow_write: true }).mode, undefined, "no hint, no address");
-  assert.deepEqual(ha.modes({}), ["read"]);
-  assert.deepEqual(ha.modes({ allow_write: true }), ["read", "write"]);
+test("every tool is passed on, on one address", () => {
+  for (const hint of [true, false, undefined]) assert.deepEqual(ha.classify(tool(hint), {}), { mode: "all" });
+  assert.deepEqual(ha.modes({}), ["all"]);
 });
 
 test("the secret path never shows", () => {

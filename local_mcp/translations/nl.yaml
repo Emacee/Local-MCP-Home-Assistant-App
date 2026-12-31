@@ -138,16 +138,13 @@ configuration:
         description: "Gratis: maak op genius.com/api-clients een API-client aan en kopieer het 'Client Access Token'."
   homeassistant:
     name: "Home Assistant"
-    description: "De MCP van de app Home Assistant MCP Server (ha-mcp), achter de aanmelding van deze app, zonder webhook. Die app moet zelf ook draaien."
+    description: "Verwijst door naar de app Home Assistant MCP Server (ha-mcp): al zijn tools op één adres, achter de aanmelding van deze app, zonder webhook. Welke tools er zijn, stel je in ha-mcp zelf in."
     fields:
       enabled:
         name: "Aan"
       url:
         name: "Adres van de MCP-server"
         description: "Het adres dat de app Home Assistant MCP Server in zijn logboek toont bij 'MCP Server URL', met het geheime pad (http://<ip>:9583/private_...)."
-      allow_write:
-        name: "Schrijven"
-        description: "Tools die iets in Home Assistant veranderen (apparaten schakelen, automatiseringen, instellingen), op het schrijfadres. Uit: alleen de tools die ha-mcp als alleen-lezen aanmerkt."
   ikea:
     name: "IKEA"
     description: "Producten, prijzen en live voorraad per IKEA-winkel, ook voor een hele boodschappenlijst. Geen account nodig."

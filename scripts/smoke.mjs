@@ -71,7 +71,7 @@ const OPTIONS = {
   chrono24: { enabled: true, currency: "EUR", allow_saved_searches: true },
   esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
   // The fake below stands in for the ha-mcp app as well.
-  homeassistant: { enabled: true, url: `http://${native ? "127.0.0.1" : "host.docker.internal"}:18109/${SECRET.ha}`, allow_write: true },
+  homeassistant: { enabled: true, url: `http://${native ? "127.0.0.1" : "host.docker.internal"}:18109/${SECRET.ha}` },
 };
 
 // Stand-in for the Supervisor and Home Assistant's MCP endpoint. A process of
@@ -182,7 +182,7 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "diy/read", "solar/read", "fashion/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "genius/read", "rdw/read", "esphome/read", "esphome/write", "homeassistant/read", "homeassistant/write"];
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "diy/read", "solar/read", "fashion/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "genius/read", "rdw/read", "esphome/read", "esphome/write", "homeassistant/all"];
 const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, chrono24: 2014, genius: 2015, rdw: 2016, diy: 2017, solar: 2018, fashion: 2019, homeassistant: 2020, bridge: 2100 };
 
 startApp(OPTIONS);
@@ -240,7 +240,7 @@ try {
       tools[address] = list.map((t) => t.name).sort();
       assert.ok(list.length > 0);
       for (const t of list) {
-        assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
+        if (!address.endsWith("/all")) assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
         assert.ok(t.title.startsWith(`${LABEL[address.split("/")[0]]} · `) && t.annotations.title === t.title, `title of ${t.name}: ${t.title}`);
       }
       await client.close();
@@ -254,8 +254,13 @@ try {
     assert.deepEqual(tools["chrono24/write"], [...CHRONO24_WRITE].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
     assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
-    assert.deepEqual(tools["homeassistant/read"], ["ha_get_state", "ha_search_entities"]);
-    assert.deepEqual(tools["homeassistant/write"], ["ha_call_service"], "a tool without a hint is withheld");
+    assert.deepEqual(tools["homeassistant/all"], ["ha_call_service", "ha_get_state", "ha_search_entities", "ha_unhinted"]);
+    {
+      const client = await connect("homeassistant/all", tokens["homeassistant/all"].access_token);
+      const hints = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, [t.annotations.readOnlyHint, t.annotations.destructiveHint]]));
+      await client.close();
+      assert.deepEqual(hints, { ha_get_state: [true, false], ha_search_entities: [true, false], ha_call_service: [false, true], ha_unhinted: [false, true] }, "ha-mcp's own hints; none is not read-only");
+    }
     const nl = tools["nlgov/read"];
     for (const name of ["nl_gov_ask", "bag_address_detail", "tweede_kamer_debatten", "knmi_warnings"]) assert.ok(nl.includes(name), name);
     for (const name of ["ned_energie_search", "ns_reisinformatie", "gehoord_debat_get"]) assert.ok(!nl.includes(name), name);
@@ -473,7 +478,7 @@ try {
     await Promise.all([
       call("fli/read", "find_airports", { query: "Schiphol" }).then((text) => assert.match(text, /AMS/)),
       call("esphome/read", "get_config", { configuration: "desk.yaml" }).then((text) => assert.match(text, /called/)),
-      call("homeassistant/write", "ha_call_service", {}).then((text) => assert.match(text, /ha called ha_call_service/)),
+      call("homeassistant/all", "ha_call_service", {}).then((text) => assert.match(text, /ha called ha_call_service/)),
       ...[2950, 3000, 3030, 3060, 3100].reduce(([last], wait) => [last
         .then(() => Promise.all([1, 2, 3].map(() => call("marktplaats/read", "list_categories", {}))))
         .then(() => sleep(wait))], [Promise.resolve()]),

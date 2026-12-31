@@ -138,16 +138,13 @@ configuration:
         description: "Free: create an API client at genius.com/api-clients and copy its 'Client Access Token'."
   homeassistant:
     name: "Home Assistant"
-    description: "The MCP of the Home Assistant MCP Server app (ha-mcp), behind this app's sign-in, without a webhook. That app must be running too."
+    description: "Passes on the Home Assistant MCP Server app (ha-mcp): all its tools on one address, behind this app's sign-in, without a webhook. Which tools there are is set in ha-mcp itself."
     fields:
       enabled:
         name: "On"
       url:
         name: "Address of the MCP server"
         description: "The address the Home Assistant MCP Server app shows in its log at 'MCP Server URL', with the secret path (http://<ip>:9583/private_...)."
-      allow_write:
-        name: "Writing"
-        description: "Tools that change something in Home Assistant (switching devices, automations, settings), on the write address. Off: only the tools ha-mcp marks as read-only."
   ikea:
     name: "IKEA"
     description: "Products, prices and live stock per IKEA store, also for a whole shopping list. No account needed."

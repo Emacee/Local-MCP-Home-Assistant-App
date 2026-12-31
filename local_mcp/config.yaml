@@ -81,7 +81,6 @@ options:
   homeassistant:
     enabled: false
     url: ""
-    allow_write: false
   ikea:
     enabled: false
     country: "NL"
@@ -185,7 +184,6 @@ schema:
   homeassistant:
     enabled: bool
     url: password?
-    allow_write: bool
   ikea:
     enabled: bool
     country: list(NL|DE|FR|GB|IE|IT|ES|SE|NO|DK|FI|PL|US|CA|AU|KR|JP)

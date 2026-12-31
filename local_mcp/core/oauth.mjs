@@ -26,7 +26,7 @@ const ATTEMPT_WINDOW = 15 * 60 * 1000;
 // Only hashes are stored: /data ends up in every Home Assistant backup.
 const hash = (text) => createHash("sha256").update(text).digest("hex");
 const secret = () => randomBytes(32).toString("hex");
-const LABEL = { read: "lezen", write: "schrijven" };
+const LABEL = { read: "lezen", write: "schrijven", all: "alle tools" };
 
 function acceptableRedirect(uri) {
   if (typeof uri !== "string" || uri.length > MAX_URI_LENGTH) return false;
@@ -99,7 +99,7 @@ export function createOAuth({ file, accessToken, origin, find, log }) {
   .error { color: #c0392b; } .small { font-size: .85rem; opacity: .8; } code { overflow-wrap: anywhere; }
 </style></head><body>
 <h1>${escapeHtml(ep.title)}: ${LABEL[ep.mode]}</h1>
-<p><strong>${escapeHtml(client.name || "Een MCP-client")}</strong> wil de ${ep.mode === "read" ? "leestools" : "<strong>schrijftools</strong>"} van ${escapeHtml(ep.title)} gebruiken. Dit geldt alleen voor dit onderdeel.</p>
+<p><strong>${escapeHtml(client.name || "Een MCP-client")}</strong> wil de ${ep.mode === "read" ? "leestools" : ep.mode === "all" ? "<strong>alle tools</strong> (lezen en schrijven)" : "<strong>schrijftools</strong>"} van ${escapeHtml(ep.title)} gebruiken. Dit geldt alleen voor dit onderdeel.</p>
 <p class="small">Na goedkeuring ga je naar <code>${escapeHtml(redirectHost(redirectUri))}</code>. Ga alleen door als dat klopt.</p>
 ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
 <form method="post" action="authorize">${fields}

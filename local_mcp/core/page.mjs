@@ -5,7 +5,7 @@ import express from "express";
 import { escapeHtml as h } from "./util.mjs";
 
 const TRUSTED = new Set(["172.30.32.2", "127.0.0.1", "::1"]); // Supervisor's ingress proxy
-const LABEL = { read: "Lezen", write: "Schrijven" };
+const LABEL = { read: "Lezen", write: "Schrijven", all: "Alles" };
 
 /** Asks one MCP something over its own socket. */
 export function ask(mcp, method, path, body) {
@@ -111,7 +111,8 @@ function card(mcp, status, base) {
   const state = status.running ? ["ok", "draait"] : status.error || !mcp.onDemand ? ["bad", "draait niet"] : ["off", "slaapt, start bij gebruik"];
   return `<section><h2>${h(mcp.title)} <span class="small ${state[0]}">● ${state[1]}</span></h2>
   ${status.error ? `<p class="bad">${h(status.error)}</p>` : ""}${account}${addresses}${actions}${jobs}${logins}
-  <details><summary class="small">Tools</summary><p class="small">Lezen: ${list(status.tools?.read ?? [])}</p>
+  <details><summary class="small">Tools</summary>${mcp.modes.includes("all") ? `<p class="small">Alles: ${list(status.tools?.all ?? [])}</p>` : ""}
+  ${mcp.modes.includes("read") ? `<p class="small">Lezen: ${list(status.tools?.read ?? [])}</p>` : ""}
   ${mcp.modes.includes("write") ? `<p class="small">Schrijven: ${list(status.tools?.write ?? [])}</p>` : ""}
   <p class="small">Verborgen: ${(status.withheld ?? []).map((w) => `<code>${h(w.tool)}</code> (${h(w.reason)})`).join(", ") || "geen"}</p></details>
   ${s.repo ? `<p class="small">Bron: <a href="${h(s.repo)}" target="_blank" rel="noopener">${h(s.name)}</a> van ${h(s.author)}, ${h(s.license)}${s.commit ? `, versie ${h(s.version)}, commit <code>${h(s.commit.slice(0, 7))}</code>` : ""}</p>` : ""}</section>`;
