@@ -55,6 +55,15 @@ configuration:
     fields:
       enabled:
         name: "Aan"
+      autobandenmarkt:
+        name: "Autobandenmarkt"
+        description: "Zoeken bij autobandenmarkt.nl."
+      bandenconcurrent:
+        name: "BandenConcurrent"
+        description: "Zoeken bij bandenconcurrent.nl."
+      euromaster:
+        name: "Euromaster"
+        description: "Zoeken bij euromaster.nl."
   autoscout24:
     name: "AutoScout24"
     description: "Auto's, prijzen en dealers zoeken. Geen account nodig."

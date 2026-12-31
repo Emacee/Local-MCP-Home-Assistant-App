@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.4
+
+- Autobanden: a switch per shop (Autobandenmarkt, BandenConcurrent, Euromaster) on the Configuration tab. All are on by default.
+
 ## 0.19.3
 
 - The MCPs on the Configuration tab are in alphabetical order.
