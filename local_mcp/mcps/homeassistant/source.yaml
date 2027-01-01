@@ -1,0 +1,7 @@
+# Where this MCP comes from. Nothing is built or copied here: the MCP server is
+# the Home Assistant MCP Server app you already run, and updates with it.
+name: ha-mcp
+author: homeassistant-ai
+repo: https://github.com/homeassistant-ai/ha-mcp
+license: MIT
+included: false

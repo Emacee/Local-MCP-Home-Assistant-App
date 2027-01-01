@@ -1,9 +1,9 @@
 name: "Local MCP"
-version: "0.19.3"
+version: "0.20.0"
 slug: "local_mcp"
 description: >-
   One app for all your MCP servers: NL-Gov open data, Marktplaats,
-  Tweakers, AutoScout24, car parts, tyres, DIY shops, solar shops, clothing, deals, IKEA, Airbnb, Chrono24, Genius, RDW, Picnic, flight search and ESPHome.
+  Tweakers, AutoScout24, car parts, tyres, DIY shops, solar shops, clothing, deals, IKEA, Airbnb, Chrono24, Genius, RDW, Picnic, flight search, ESPHome and Home Assistant (ha-mcp).
   Switch each one on in the configuration, with separate read and write
   addresses for Claude, Hermes and other MCP clients.
 url: "https://github.com/Emacee/Local-MCP-Home-Assistant-App"
@@ -51,6 +51,9 @@ options:
     mister_auto: false
   tyres:
     enabled: false
+    autobandenmarkt: true
+    bandenconcurrent: true
+    euromaster: true
   autoscout24:
     enabled: false
     market: "nl"
@@ -75,6 +78,9 @@ options:
   genius:
     enabled: false
     api_key: ""
+  homeassistant:
+    enabled: false
+    url: ""
   ikea:
     enabled: false
     country: "NL"
@@ -147,6 +153,9 @@ schema:
     mister_auto: bool
   tyres:
     enabled: bool
+    autobandenmarkt: bool
+    bandenconcurrent: bool
+    euromaster: bool
   autoscout24:
     enabled: bool
     market: list(nl|de|at|fr|it|es|com)
@@ -172,6 +181,9 @@ schema:
   genius:
     enabled: bool
     api_key: password?
+  homeassistant:
+    enabled: bool
+    url: password?
   ikea:
     enabled: bool
     country: list(NL|DE|FR|GB|IE|IT|ES|SE|NO|DK|FI|PL|US|CA|AU|KR|JP)

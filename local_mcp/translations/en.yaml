@@ -55,6 +55,15 @@ configuration:
     fields:
       enabled:
         name: "On"
+      autobandenmarkt:
+        name: "Autobandenmarkt"
+        description: "Search autobandenmarkt.nl."
+      bandenconcurrent:
+        name: "BandenConcurrent"
+        description: "Search bandenconcurrent.nl."
+      euromaster:
+        name: "Euromaster"
+        description: "Search euromaster.nl."
   autoscout24:
     name: "AutoScout24"
     description: "Search cars, prices and dealers. No account needed."
@@ -127,6 +136,15 @@ configuration:
       api_key:
         name: "API key"
         description: "Free: create an API client at genius.com/api-clients and copy its 'Client Access Token'."
+  homeassistant:
+    name: "Home Assistant"
+    description: "Passes on the Home Assistant MCP Server app (ha-mcp): all its tools on one address, behind this app's sign-in, without a webhook. Which tools there are is set in ha-mcp itself."
+    fields:
+      enabled:
+        name: "On"
+      url:
+        name: "Address of the MCP server"
+        description: "The address the Home Assistant MCP Server app shows in its log at 'MCP Server URL', with the secret path (http://<ip>:9583/private_...)."
   ikea:
     name: "IKEA"
     description: "Products, prices and live stock per IKEA store, also for a whole shopping list. No account needed."

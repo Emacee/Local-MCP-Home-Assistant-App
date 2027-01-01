@@ -30,8 +30,9 @@
 | `/genius/read/mcp` | Genius |
 | `/rdw/read/mcp` | RDW (kentekens) |
 | `/esphome/read/mcp`, `/esphome/write/mcp` | ESPHome |
+| `/homeassistant/all/mcp` | Home Assistant (ha-mcp): every tool on one address |
 
-A write address exists only when at least one write permission is on. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
+A write address exists only when at least one write permission is on. An `all` address offers every tool of an MCP that is passed on as it is. Every address asks for the `access_token` once, on a sign-in page (OAuth). Approve only the ones you need.
 
 ## Connect clients
 
@@ -134,7 +135,7 @@ Marktplaats has a Chromium of its own in the browser app, as every MCP that uses
 
 **AutoScout24** (`autoscout24`) needs no account. `market` is the country whose site is searched. **Test de verbinding** on the app's page shows whether AutoScout24 answers. If it blocks your IP address, the MCP waits 10 minutes; its error then advises installing camoufox, a browser that is not part of this app.
 
-**Car parts** (`autoparts`) and **Tyres** (`tyres`) need no account and have no other options; switch on one or both. Parts are searched by part number, tyres by size and season. **Test de winkels** and **Test de bandenwinkels** on the app's page ask every shop one question. The test runs in the background: the MCP's card shows a progress bar and a line per shop that turns into ✓ or ✗ with what the shop answered, and the last result stays there until the next test. You can leave the page while it runs. Both read the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal a shop is left alone for 10 minutes.
+**Car parts** (`autoparts`) and **Tyres** (`tyres`) need no account; switch on one or both. Tyres has a switch per shop (Autobandenmarkt, BandenConcurrent, Euromaster), all on by default. Parts are searched by part number, tyres by size and season. **Test de winkels** and **Test de bandenwinkels** on the app's page ask every shop one question. The test runs in the background: the MCP's card shows a progress bar and a line per shop that turns into ✓ or ✗ with what the shop answered, and the last result stays there until the next test. You can leave the page while it runs. Both read the shops' web pages, so a shop can stop working when its site changes; the others keep working. After a refusal a shop is left alone for 10 minutes.
 
 Car parts can also ask **Carpardoo**, **Winparts**, **AUTODOC** and **Mister-Auto**, each with its own option, off by default. Their robots.txt closes search to bots, so switching one on goes against what the shop asks and possibly against its terms, and the shop can block your IP address. Carpardoo answers plain requests. The other three keep automated visitors out, so they are read through Car parts' own Chromium in the **Local MCP Browser** app; that takes up to a minute per question. Their reader was written without access to these shops: **Test de winkels** shows whether it works for you. The [README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/autoparts) lists the shops that were left out and why; the [tyres README](https://github.com/Emacee/Local-MCP-Home-Assistant-App/tree/main/local_mcp/mcps/tyres) does the same for tyre shops.
 
@@ -178,6 +179,12 @@ The browser keeps no state of its own: every start has an empty profile. Chrono2
 `secrets.yaml` can't be read. A password typed directly in a device's YAML can, so use `!secret`. Home Assistant ends a call after 60 seconds; follow a long compile with `get_job`.
 
 These permissions are the upper limit. Within it you switch reading and writing on and off per client.
+
+**Home Assistant** (`homeassistant`) passes on the [Home Assistant MCP Server](https://github.com/homeassistant-ai/ha-mcp) app (ha-mcp) as it is, behind this app's sign-in. Every tool is on one address, `/homeassistant/all/mcp`, with ha-mcp's own hints for which tools only read. It doesn't need ha-mcp's webhook proxy: once this address works, you can stop that app and remove its webhook from your clients. The ha-mcp app itself must keep running.
+
+- `url`: the address ha-mcp shows in its log at start-up as **MCP Server URL**, such as `http://192.168.1.100:9583/private_…`. The part after the port is a secret, so keep it in this option only. It never appears in this app's logs or on its page.
+- Which tools there are is set in ha-mcp itself, through its **read-only mode** and its list of disabled tools.
+- **Test de verbinding** on the app's page connects again and counts the tools.
 
 ## Security
 

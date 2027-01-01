@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.0
+
+- New MCP Home Assistant: passes on the Home Assistant MCP Server app (ha-mcp) as it is, behind this app's sign-in, so its webhook proxy is no longer needed. Every tool is on one address, `/homeassistant/all/mcp`, with ha-mcp's own hints.
+- Autobanden: a switch per shop (Autobandenmarkt, BandenConcurrent, Euromaster) on the Configuration tab. All are on by default.
+
+## 0.19.4 (not released)
+
+- Autobanden: a switch per shop (Autobandenmarkt, BandenConcurrent, Euromaster) on the Configuration tab. All are on by default.
+
 ## 0.19.3
 
 - The MCPs on the Configuration tab are in alphabetical order.

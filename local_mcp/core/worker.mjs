@@ -68,6 +68,7 @@ async function learn(client) {
     version: about.version,
     read: [...allowed.values()].filter((t) => t.mode === "read").length,
     write: [...allowed.values()].filter((t) => t.mode === "write").length,
+    all: [...allowed.values()].filter((t) => t.mode === "all").length,
     withheld: withheld.length,
   });
   if (!useCatalog) return;
@@ -89,10 +90,13 @@ function judgeTools() {
       continue;
     }
     // The clients (Claude, Hermes) use these hints to group and gate tools,
-    // so they always follow our own classification.
+    // so they always follow our own classification. On "all" they are the
+    // server's own, with the least safe value where one is missing.
     const annotations = mode === "read"
       ? { ...tool.annotations, readOnlyHint: true, destructiveHint: false }
-      : { ...tool.annotations, readOnlyHint: false, destructiveHint: tool.annotations?.destructiveHint ?? true };
+      : mode === "all" && tool.annotations?.readOnlyHint === true
+        ? { ...tool.annotations, destructiveHint: false }
+        : { ...tool.annotations, readOnlyHint: false, destructiveHint: tool.annotations?.destructiveHint ?? true };
     const title = toolTitle(mcp, tool);
     next.set(tool.name, { mode, tool: { ...tool, title, annotations: { ...annotations, title } } });
   }
@@ -113,6 +117,8 @@ if (useCatalog && fs.existsSync(catalogFile)) {
 // Loaded only when used, to keep the other kind of worker small.
 const upstream = mcp.local
   ? await (await import("./local.mjs")).createLocal({ load: mcp.local, onConnect: learn, settings: { options, home, log } })
+  : mcp.remote
+    ? (await import("./remote.mjs")).createRemote({ ...mcp.remote(options), log, onConnect: learn })
   : mcp.entry
     ? (await import("./inprocess.mjs")).createInProcess({ ...mcp.entry(folder), env: mcp.env(options, home, bridge), home, log, redact, onConnect: learn })
     : (await import("./upstream.mjs")).createUpstream({ ...mcp.command(folder), env: mcp.env(options, home, bridge), home, log, onConnect: learn });
@@ -121,13 +127,13 @@ const known = async () => { if (!about || !useCatalog) await upstream.connect();
 
 /* ---------------- MCP endpoint ---------------- */
 
-const LABEL = { read: "lezen", write: "schrijven" };
+const LABEL = { read: "lezen", write: "schrijven", all: "alle tools" };
 
 async function createSession(mode) {
   await known();
   const caps = about.capabilities;
   // Prompts and resources only describe or read, so they belong to "read".
-  const extras = mode === "read" ? { ...(caps.prompts && { prompts: {} }), ...(caps.resources && { resources: {} }) } : {};
+  const extras = mode !== "write" ? { ...(caps.prompts && { prompts: {} }), ...(caps.resources && { resources: {} }) } : {};
   const server = new Server(
     { name: `${id}-${mode}`, title: `${mcp.title} – ${LABEL[mode]}`, version: about.version ?? "0", icons },
     {
@@ -196,6 +202,12 @@ for (const mode of mcp.modes(options)) {
 
 const context = {
   options, log, home,
+  /** Connects anew and gives the tools as judged: [{ name, mode }]. */
+  async reconnect() {
+    await upstream.close();
+    await upstream.connect();
+    return [...allowed.entries()].map(([name, t]) => ({ name, mode: t.mode }));
+  },
   async call(name, args = {}) {
     const result = await upstream.request({ method: "tools/call", params: { name, arguments: args } }, T.CallToolResultSchema);
     const text = redact(result.content?.find((c) => c.type === "text")?.text ?? "");
@@ -216,7 +228,7 @@ app.get("/internal/status", async (_req, res) => {
   const names = (mode) => [...allowed.values()].filter((t) => t.mode === mode).map((t) => t.tool.name);
   res.json({
     running: upstream.running(), error, account, withheld, source,
-    tools: { read: names("read"), write: names("write") },
+    tools: { read: names("read"), write: names("write"), all: names("all") },
     actions: Object.entries(mcp.actions ?? {}).map(([name, a]) => ({ name, label: a.label, input: a.input ?? null, job: jobView(jobs.get(name)) ?? null })),
     logins: login && options.browser?.token ? login.sites() : [],
   });

@@ -62,3 +62,23 @@ test("input", async () => {
   assert.deepEqual(tools.map((t) => t.name), ["search_tyres"]);
   assert.ok(tools.every((t) => t.inputSchema.additionalProperties === false));
 });
+
+// The shop switches in the configuration.
+import tyresMcp, { SHOPS } from "../local_mcp/mcps/tyres/mcp.mjs";
+import { call as callTyres, configure, tools as tyreTools } from "../local_mcp/mcps/tyres/server.mjs";
+
+test("every shop is on unless switched off", () => {
+  configure({ options: { euromaster: false } });
+  assert.match(tyreTools[0].description, /Autobandenmarkt, BandenConcurrent,/);
+  assert.doesNotMatch(tyreTools[0].description, /Euromaster/);
+  assert.equal(tyresMcp.status({ options: { euromaster: false } })[0].state, "ok");
+  assert.equal(tyresMcp.status({ options: Object.fromEntries(Object.keys(SHOPS).map((id) => [id, false])) })[0].state, "warn");
+});
+
+test("a search refuses when no shop, or only switched-off shops, are asked", async () => {
+  configure({ options: { autobandenmarkt: false, bandenconcurrent: false, euromaster: false } });
+  await assert.rejects(callTyres("search_tyres", { size: "205/55 R16", season: "winter" }), /No shop is switched on/);
+  configure({ options: { euromaster: false } });
+  await assert.rejects(callTyres("search_tyres", { size: "205/55 R16", season: "winter", shops: ["euromaster"] }), /switched off/);
+  configure({ options: {} });
+});

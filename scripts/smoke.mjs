@@ -34,7 +34,7 @@ const require = createRequire(new URL("../local_mcp/core/package.json", import.m
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 
-const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", diy: "Bouwmarkt", solar: "Zonnepanelen", fashion: "Kleding", deals: "Aanbiedingen", ikea: "IKEA", airbnb: "Airbnb", chrono24: "Chrono24", genius: "Genius", rdw: "RDW", esphome: "ESPHome" };
+const LABEL = { nlgov: "NL-Gov", marktplaats: "Marktplaats", picnic: "Picnic", fli: "Fli (vluchten)", pricewatch: "Tweakers Pricewatch", aanbod: "Tweakers V&A", autoscout24: "AutoScout24", autoparts: "Auto-onderdelen", tyres: "Autobanden", diy: "Bouwmarkt", solar: "Zonnepanelen", fashion: "Kleding", deals: "Aanbiedingen", ikea: "IKEA", airbnb: "Airbnb", chrono24: "Chrono24", genius: "Genius", rdw: "RDW", esphome: "ESPHome", homeassistant: "Home Assistant" };
 const [kind, target, reportFile] = process.argv.slice(2);
 const native = kind === "native";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,7 +44,7 @@ const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8"
 const SECRET = {
   token: `tokentoken${randomBytes(20).toString("hex")}`, supervisor: "supervisorsecret0123456789",
   knmi: "knmisecretkey0123456789", cookie: "mpcookiesecret0123456789", password: "picnicsecret0123456789",
-  genius: "geniussecretkey0123456789",
+  genius: "geniussecretkey0123456789", ha: "private_hasecretpath0123456789",
 };
 const OPTIONS = {
   public_url: "https://local-mcp.example.com", access_token: SECRET.token, log_level: "debug", idle_minutes: 0,
@@ -70,6 +70,8 @@ const OPTIONS = {
   // No browser in the test: it starts and offers its tools all the same.
   chrono24: { enabled: true, currency: "EUR", allow_saved_searches: true },
   esphome: { enabled: true, llm_api_id: "mcp-test_esphome", allow_changes: true, allow_install: false },
+  // The fake below stands in for the ha-mcp app as well.
+  homeassistant: { enabled: true, url: `http://${native ? "127.0.0.1" : "host.docker.internal"}:18109/${SECRET.ha}` },
 };
 
 // Stand-in for the Supervisor and Home Assistant's MCP endpoint. A process of
@@ -80,6 +82,16 @@ const fake = spawn("node", ["-e", `
   require("node:http").createServer((req, res) => {
     let body = ""; req.on("data", (c) => (body += c)).on("end", () => {
       const raw = Object.fromEntries(req.rawHeaders.flatMap((v, i, a) => (i % 2 ? [] : [[v, a[i + 1]]])));
+      if (req.url === "/${SECRET.ha}") {
+        if (req.method !== "POST") return res.writeHead(405).end();
+        const m = JSON.parse(body);
+        if (m.id === undefined) return res.writeHead(202).end();
+        const hint = (ro) => ({ readOnlyHint: ro, destructiveHint: !ro, idempotentHint: ro, openWorldHint: false });
+        const result = m.method === "initialize" ? { protocolVersion: m.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "ha-mcp", version: "10" } }
+          : m.method === "tools/list" ? { tools: [["ha_get_state", true], ["ha_search_entities", true], ["ha_call_service", false], ["ha_unhinted", null]].map(([name, ro]) => ({ name, inputSchema: { type: "object" }, ...(ro === null ? {} : { annotations: hint(ro) }) })) }
+          : { content: [{ type: "text", text: "ha called " + m.params.name }] };
+        return res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", id: m.id, result }));
+      }
       if (req.url !== "/core/api/mcp/mcp-test_esphome") return res.writeHead(404).end();
       if (raw.Authorization !== "Bearer ${SECRET.supervisor}") return res.writeHead(401).end();
       const m = JSON.parse(body);
@@ -170,8 +182,8 @@ async function check(label, fn) {
   try { await fn(); console.log(`ok    ${label}`); } catch (err) { failed += 1; console.log(`FAIL  ${label}\n      ${err.stack}`); }
 }
 const listed = (groups, mode, on) => Object.values(groups).filter((g) => g.mode === mode && (g.option === null || on.includes(g.option))).flatMap((g) => g.tools).sort();
-const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "diy/read", "solar/read", "fashion/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "genius/read", "rdw/read", "esphome/read", "esphome/write"];
-const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, chrono24: 2014, genius: 2015, rdw: 2016, diy: 2017, solar: 2018, fashion: 2019, bridge: 2100 };
+const ALL = ["nlgov/read", "marktplaats/read", "marktplaats/write", "picnic/read", "picnic/write", "fli/read", "pricewatch/read", "aanbod/read", "autoscout24/read", "autoparts/read", "tyres/read", "diy/read", "solar/read", "fashion/read", "deals/read", "ikea/read", "airbnb/read", "chrono24/read", "chrono24/write", "genius/read", "rdw/read", "esphome/read", "esphome/write", "homeassistant/all"];
+const UID = { front: 2000, nlgov: 2001, marktplaats: 2002, picnic: 2003, fli: 2004, pricewatch: 2005, aanbod: 2006, esphome: 2007, autoscout24: 2008, autoparts: 2009, deals: 2010, tyres: 2011, ikea: 2012, airbnb: 2013, chrono24: 2014, genius: 2015, rdw: 2016, diy: 2017, solar: 2018, fashion: 2019, homeassistant: 2020, bridge: 2100 };
 
 startApp(OPTIONS);
 try {
@@ -228,7 +240,7 @@ try {
       tools[address] = list.map((t) => t.name).sort();
       assert.ok(list.length > 0);
       for (const t of list) {
-        assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
+        if (!address.endsWith("/all")) assert.equal(t.annotations.readOnlyHint, address.endsWith("/read"), t.name);
         assert.ok(t.title.startsWith(`${LABEL[address.split("/")[0]]} · `) && t.annotations.title === t.title, `title of ${t.name}: ${t.title}`);
       }
       await client.close();
@@ -242,6 +254,13 @@ try {
     assert.deepEqual(tools["chrono24/write"], [...CHRONO24_WRITE].sort());
     assert.deepEqual(tools["esphome/read"], listed(ESPHOME, "read", []));
     assert.deepEqual(tools["esphome/write"], listed(ESPHOME, "write", ["allow_changes"]));
+    assert.deepEqual(tools["homeassistant/all"], ["ha_call_service", "ha_get_state", "ha_search_entities", "ha_unhinted"]);
+    {
+      const client = await connect("homeassistant/all", tokens["homeassistant/all"].access_token);
+      const hints = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, [t.annotations.readOnlyHint, t.annotations.destructiveHint]]));
+      await client.close();
+      assert.deepEqual(hints, { ha_get_state: [true, false], ha_search_entities: [true, false], ha_call_service: [false, true], ha_unhinted: [false, true] }, "ha-mcp's own hints; none is not read-only");
+    }
     const nl = tools["nlgov/read"];
     for (const name of ["nl_gov_ask", "bag_address_detail", "tweede_kamer_debatten", "knmi_warnings"]) assert.ok(nl.includes(name), name);
     for (const name of ["ned_energie_search", "ns_reisinformatie", "gehoord_debat_get"]) assert.ok(!nl.includes(name), name);
@@ -326,7 +345,7 @@ try {
     for (const [name, uid] of Object.entries(UID)) {
       const own = pids.filter((p) => p.uid === uid);
       // One process where the MCP runs inside its worker (local, or a Node source in-process).
-      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb", "chrono24", "genius", "rdw", "diy", "solar", "fashion"];
+      const single = ["front", "bridge", "autoparts", "tyres", "deals", "nlgov", "picnic", "ikea", "airbnb", "chrono24", "genius", "rdw", "diy", "solar", "fashion", "homeassistant"];
       assert.ok(own.length >= (single.includes(name) ? 1 : 2), `${name} runs as its own user`);
       for (const p of own) {
         assert.ok(["", String(uid)].includes(p.groups), `${name} has no extra groups: ${p.groups}`);
@@ -459,6 +478,7 @@ try {
     await Promise.all([
       call("fli/read", "find_airports", { query: "Schiphol" }).then((text) => assert.match(text, /AMS/)),
       call("esphome/read", "get_config", { configuration: "desk.yaml" }).then((text) => assert.match(text, /called/)),
+      call("homeassistant/all", "ha_call_service", {}).then((text) => assert.match(text, /ha called ha_call_service/)),
       ...[2950, 3000, 3030, 3060, 3100].reduce(([last], wait) => [last
         .then(() => Promise.all([1, 2, 3].map(() => call("marktplaats/read", "list_categories", {}))))
         .then(() => sleep(wait))], [Promise.resolve()]),
